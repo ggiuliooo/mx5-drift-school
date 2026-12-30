@@ -742,8 +742,9 @@ function physicsStep(st, inp, mu, rollExtra, dt, aiTune = null) {
   const TbPerWheel = 0.5 * (inp.brake * P.brakeForceMax * (aiTune ? aiTune.brakeMul : 1.0) * (1 - P.brakeBiasFront) * P.R + inp.handbrake * P.handbrakeTorque);
   const dwB = dt * TbPerWheel / P.IwSingle;
   const absRear = inp.handbrake < 0.25 && inp.brake > 0.1 && vx > 2.5;
-  const minWRL = absRear ? (vrxL / P.R) * 0.78 : -1e9;
-  const minWRR = absRear ? (vrxR / P.R) * 0.78 : -1e9;
+  const absSlipRatio = aiTune ? 0.93 : 0.78;
+  const minWRL = absRear ? (vrxL / P.R) * absSlipRatio : -1e9;
+  const minWRR = absRear ? (vrxR / P.R) * absSlipRatio : -1e9;
   st.wRL = Math.abs(st.wRL) <= dwB ? 0 : st.wRL - Math.sign(st.wRL) * dwB;
   st.wRR = Math.abs(st.wRR) <= dwB ? 0 : st.wRR - Math.sign(st.wRR) * dwB;
   if (absRear) { if (st.wRL < minWRL) st.wRL = minWRL; if (st.wRR < minWRR) st.wRR = minWRR; }
@@ -5538,11 +5539,11 @@ function buildMX5OpponentMesh() {
   return { root, body, wheels, bodyMat };
 }
 
-// Difficoltà AI selezionabile prima della gara — avversari velocissimi su rettilinei, in curva e in drift controllato
+// Difficoltà AI selezionabile prima della gara — calibrata sulla fisica reale 600 Hz (0 muri, velocissima su dritto, curve e drift!)
 const AI_DIFFICULTY = Object.freeze({
-  easy:   { label: 'Principiante', latG: 11.8, brakeG: 12.0, maxSpd: 56, thrCap: 0.96, brakeK: 0.36, steerK: 1.58, counterK: 0.65, yawDamp: 0.16, shiftUp: 6880, shiftDn: 4100, laBase: 9.2, laSpd: 0.43, curveLook: 60, apexGain: 0.48, driftK: 0.021, driftPower: 0.45, torqueMul: 1.14, gripMul: 1.08, dragMul: 0.90, brakeMul: 1.15, limRPM: 7250 },
-  medium: { label: 'Media',        latG: 15.8, brakeG: 15.8, maxSpd: 68, thrCap: 1.00, brakeK: 0.44, steerK: 1.88, counterK: 0.80, yawDamp: 0.19, shiftUp: 6960, shiftDn: 4650, laBase: 8.0, laSpd: 0.39, curveLook: 72, apexGain: 0.64, driftK: 0.016, driftPower: 0.78, torqueMul: 1.34, gripMul: 1.20, dragMul: 0.78, brakeMul: 1.32, limRPM: 7350 },
-  expert: { label: 'Esperto',      latG: 19.6, brakeG: 19.5, maxSpd: 80, thrCap: 1.00, brakeK: 0.52, steerK: 2.18, counterK: 0.90, yawDamp: 0.22, shiftUp: 7020, shiftDn: 5050, laBase: 7.2, laSpd: 0.36, curveLook: 86, apexGain: 0.74, driftK: 0.013, driftPower: 1.00, torqueMul: 1.55, gripMul: 1.32, dragMul: 0.66, brakeMul: 1.48, limRPM: 7500 }
+  easy:   { label: 'Principiante', latFrac: 0.75, brakeFrac: 0.58, maxSpd: 60, thrCap: 0.96, yawK: 2.3, shiftUp: 6900, shiftDn: 3800, laBase: 8.8, laSpd: 0.34, curveLook: 95,  apexGain: 0.48, driftK: 0.022, driftPower: 0.45, torqueMul: 1.26, gripMul: 1.22, dragMul: 0.85, brakeMul: 1.24, limRPM: 7300 },
+  medium: { label: 'Media',        latFrac: 0.79, brakeFrac: 0.61, maxSpd: 72, thrCap: 1.00, yawK: 2.7, shiftUp: 6980, shiftDn: 4300, laBase: 8.0, laSpd: 0.31, curveLook: 115, apexGain: 0.58, driftK: 0.017, driftPower: 0.72, torqueMul: 1.56, gripMul: 1.46, dragMul: 0.68, brakeMul: 1.46, limRPM: 7450 },
+  expert: { label: 'Esperto',      latFrac: 0.80, brakeFrac: 0.62, maxSpd: 86, thrCap: 1.00, yawK: 3.1, shiftUp: 7050, shiftDn: 4700, laBase: 7.2, laSpd: 0.27, curveLook: 142, apexGain: 0.66, driftK: 0.014, driftPower: 0.90, torqueMul: 1.86, gripMul: 1.74, dragMul: 0.54, brakeMul: 1.72, limRPM: 7650 }
 });
 let aiDifficulty = 'medium';
 
@@ -5624,10 +5625,10 @@ function applyPlayerAndAICars() {
 }
 
 const aiCars = [
-  { id: 1, carId: 'ferrari', name: 'Ferrari SF90',          color: '#e53935', laneOffset: -4.8, longLane:  5.4, spawnBack:  4.5, st: createState(), inp: { throttle: 0, brake: 0, clutch: 0, handbrake: 0 }, ...CAR_MODELS.ferrari.mesh, wp: 0, spinF: 0, spinR: 0, finished: false, active: true },
-  { id: 2, carId: 'porsche', name: 'Porsche GT3 RS',        color: '#d4dce4', laneOffset:  4.8, longLane: -5.4, spawnBack:  9.5, st: createState(), inp: { throttle: 0, brake: 0, clutch: 0, handbrake: 0 }, ...CAR_MODELS.porsche.mesh, wp: 0, spinF: 0, spinR: 0, finished: false, active: true },
-  { id: 3, carId: 'mclaren', name: 'McLaren 765LT',         color: '#ff5a08', laneOffset: -4.8, longLane:  9.8, spawnBack: 15.0, st: createState(), inp: { throttle: 0, brake: 0, clutch: 0, handbrake: 0 }, ...CAR_MODELS.mclaren.mesh, wp: 0, spinF: 0, spinR: 0, finished: false, active: false },
-  { id: 4, carId: 'lambo',   name: 'Lamborghini Aventador', color: '#5ce018', laneOffset:  4.8, longLane: -9.8, spawnBack: 20.5, st: createState(), inp: { throttle: 0, brake: 0, clutch: 0, handbrake: 0 }, ...CAR_MODELS.lambo.mesh,   wp: 0, spinF: 0, spinR: 0, finished: false, active: false },
+  { id: 1, carId: 'ferrari', name: 'Ferrari SF90',          color: '#e53935', laneOffset: -4.8, longLane:  4.6, spawnBack:  4.5, st: createState(), inp: { throttle: 0, brake: 0, clutch: 0, handbrake: 0 }, ...CAR_MODELS.ferrari.mesh, wp: 0, spinF: 0, spinR: 0, finished: false, active: true },
+  { id: 2, carId: 'porsche', name: 'Porsche GT3 RS',        color: '#d4dce4', laneOffset:  4.8, longLane: -4.6, spawnBack:  9.5, st: createState(), inp: { throttle: 0, brake: 0, clutch: 0, handbrake: 0 }, ...CAR_MODELS.porsche.mesh, wp: 0, spinF: 0, spinR: 0, finished: false, active: true },
+  { id: 3, carId: 'mclaren', name: 'McLaren 765LT',         color: '#ff5a08', laneOffset: -4.8, longLane:  8.0, spawnBack: 15.0, st: createState(), inp: { throttle: 0, brake: 0, clutch: 0, handbrake: 0 }, ...CAR_MODELS.mclaren.mesh, wp: 0, spinF: 0, spinR: 0, finished: false, active: false },
+  { id: 4, carId: 'lambo',   name: 'Lamborghini Aventador', color: '#5ce018', laneOffset:  4.8, longLane: -8.0, spawnBack: 20.5, st: createState(), inp: { throttle: 0, brake: 0, clutch: 0, handbrake: 0 }, ...CAR_MODELS.lambo.mesh,   wp: 0, spinF: 0, spinR: 0, finished: false, active: false },
   { id: 5, carId: 'bmw',     name: 'BMW M3 E46',            color: '#e0be1c', laneOffset:  0.0, longLane:  0.0, spawnBack: 26.0, st: createState(), inp: { throttle: 0, brake: 0, clutch: 0, handbrake: 0 }, ...CAR_MODELS.bmw.mesh,     wp: 0, spinF: 0, spinR: 0, finished: false, active: false }
 ];
 
@@ -5891,8 +5892,8 @@ function spawnOpponents() {
     ai.inp = { throttle: 0, brake: 0, clutch: 0, handbrake: 0 };
     ai.wp = iS; ai.finished = false;
     ai.driftPulseT = 0; ai.driftCooldown = 0; ai.overtakeOff = 0; ai.stuckT = 0; ai.smokeAcc = 0;
-    // Leggera personalità di ritmo per auto così i 5 avversari lottano tra loro senza sovrapporsi
-    ai.paceMul = 1.03 - idx * 0.014;
+    // Leggera personalità di ritmo per auto così i 5 avversari lottano tra loro senza superare il limite fisico delle gomme
+    ai.paceMul = 1.00 - idx * 0.011;
     ai.root.visible = true;
     const y0 = isMtn ? getStreetY(ai.st.x, ai.st.z) : (T.py ? (T.py[iS] || 0) : 0);
     ai.root.rotation.order = 'YXZ';
@@ -5902,17 +5903,22 @@ function spawnOpponents() {
   updateCollisionUI();
 }
 
+// Velocità minime per salire di marcia [km/h] — evita cambi prematuri in 2ª allo start se le gomme slittano!
+const AI_UPSHIFT_MIN_KMH = [0, 50, 88, 128, 172, 999];
+const AI_DOWNSHIFT_MAX_KMH = [0, 0, 46, 82, 122, 166];
+
 function updateAIControls(ai, dt) {
   if (!TRACK) return;
   const T = TRACK, N = T.N, s = ai.st;
   const isMtn = !!T.isMountain;
   const speed = Math.hypot(s.vx, s.vy);
+  const speedKmh = speed * 3.6;
   const cfg = AI_DIFFICULTY[aiDifficulty] || AI_DIFFICULTY.medium;
   const pace = ai.paceMul || 1.0;
 
   // 1) Aggiorna waypoint più vicino lungo il tracciato (aperto in Street Race, chiuso in Pista F1)
   let bi = ai.wp, bd = 1e18;
-  for (let o = -16; o <= 34; o++) {
+  for (let o = -16; o <= 38; o++) {
     const k = isMtn ? clamp(ai.wp + o, 0, N - 1) : (ai.wp + o + N) % N;
     const d = (T.px[k] - s.x) ** 2 + (T.pz[k] - s.z) ** 2;
     if (d < bd) { bd = d; bi = k; }
@@ -5925,158 +5931,183 @@ function updateAIControls(ai, dt) {
     return;
   }
 
-  // 2) Analisi curvatura multi-zona (ingresso / corda / uscita) per traiettoria racing + staccata cinematica
-  const gripBase = (mode === 'street' && streetSurface === 'snow') ? 0.54
-    : (mode === 'track' && SURFACES[surfaceIdx].mu < 0.8 ? SURFACES[surfaceIdx].mu : 1.0);
-  const effLatG   = cfg.latG * pace * gripBase;
-  const effBrakeG = cfg.brakeG * pace * gripBase;
+  // 2) Limiti fisici REALI degli pneumatici IA in physicsStep (così non frena MAI troppo tardi alla 1ª curva!)
+  const surfMu = (mode === 'street')
+    ? (streetSurface === 'snow' ? 0.48 : 1.00)
+    : (SURFACES[surfaceIdx] ? SURFACES[surfaceIdx].mu : 1.00);
+  const effMu     = surfMu * cfg.gripMul;
+  const mtnMargin = isMtn ? 0.90 : 1.00;
+  const effLatG   = effMu * G_ACC * cfg.latFrac * pace * mtnMargin;
+  const effBrakeG = effMu * G_ACC * cfg.brakeFrac * mtnMargin;
   const effMaxSpd = cfg.maxSpd * pace;
 
-  const halfW = isMtn ? (STREET_HALF_W - 1.9) : (TRK.HALF_W - 2.2);
-  const lookDist = clamp(cfg.curveLook + speed * 0.65, 42, 130);
-  const lookSteps = Math.max(8, Math.round(lookDist / T.ds));
+  const halfW = isMtn ? (STREET_HALF_W - 2.4) : (TRK.HALF_W - 2.8);
+  // Distanza di scansione dinamica: copre sempre l'intero spazio di arresto da 250+ km/h (v^2 / 2a + margine)
+  const stopDist = (speed * speed) / Math.max(2.0 * effBrakeG, 6.0);
+  const lookDist = clamp(Math.max(cfg.curveLook, stopDist + 48), 60, 240);
+  const lookSteps = Math.max(12, Math.round(lookDist / T.ds));
 
   let vTarget = effMaxSpd;
   let kNearSum = 0, kNearCnt = 0, kNearMax = 0, kNearSign = 0;
   let kMidSum = 0, kMidCnt = 0;
 
-  for (let o = 2; o <= lookSteps; o += 2) {
+  for (let o = 1; o <= lookSteps; o += 2) {
     const ki = isMtn ? Math.min(N - 1, bi + o) : (bi + o) % N;
     const d = o * T.ds;
     const kkSigned = T.kk[ki];
     const kkAbs = Math.abs(kkSigned);
-    if (d >= 5 && d <= 26) {
+    if (d >= 4 && d <= 26) {
       kNearSum += kkSigned; kNearCnt++;
       if (kkAbs > kNearMax) { kNearMax = kkAbs; kNearSign = Math.sign(kkSigned); }
-    } else if (d > 26 && d <= 56) {
+    } else if (d > 26 && d <= 60) {
       kMidSum += kkSigned; kMidCnt++;
     }
-    if (kkAbs > 0.0035) {
-      // Velocità di percorrenza curva al limite di aderenza + margine drift controllato nei tornanti
-      const driftBonus = kkAbs > cfg.driftK ? (1.0 + 0.08 * cfg.driftPower) : 1.0;
-      const vCorner = clamp(Math.sqrt((effLatG * driftBonus) / kkAbs), 12.5, effMaxSpd);
-      const vAllow = Math.sqrt(vCorner * vCorner + 2.0 * effBrakeG * Math.max(0, d - 2.8));
+    if (kkAbs > 0.0022) {
+      // Sui tornanti stretti (kk > 0.022, es. Mugello/Adria/Suzuka Hairpin/tornanti alpini) aggiunge margine pulito
+      const kEff = kkAbs > 0.022 ? kkAbs * (1.0 + Math.min(0.28, (kkAbs - 0.022) * 8.0)) : kkAbs;
+      const vCorner = clamp(Math.sqrt(effLatG / kEff), 10.0, effMaxSpd);
+      const vAllow = Math.sqrt(vCorner * vCorner + 2.0 * effBrakeG * Math.max(0, d - 8.0));
       if (vAllow < vTarget) vTarget = vAllow;
     }
   }
   const kNearAvg = kNearCnt > 0 ? kNearSum / kNearCnt : 0;
   const kMidAvg  = kMidCnt  > 0 ? kMidSum  / kMidCnt  : 0;
 
-  // 3) Traiettoria Racing dinamica (esterno -> corda interna -> esterno) + scarto sorpasso pulito
-  const baseLane = (isMtn ? ai.laneOffset * 0.42 : (T.isLong ? ai.longLane * 0.36 : ai.laneOffset * 0.38));
-  // T.kk > 0 => curva a sinistra => corda interna verso +l = (tz, -tx)
-  let apexLat = 0;
-  if (Math.abs(kNearAvg) > 0.0045) {
-    apexLat = Math.sign(kNearAvg) * clamp(Math.abs(kNearAvg) * 52, 0, 1) * halfW * cfg.apexGain;
-  } else if (Math.abs(kMidAvg) > 0.0055) {
-    // In avvicinamento curva: allarga leggermente verso l'esterno per preparare la staccata e tagliare la corda
-    apexLat = -Math.sign(kMidAvg) * clamp(Math.abs(kMidAvg) * 40, 0, 0.55) * halfW * cfg.apexGain;
-  }
-
-  // Sorpasso attivo: se un'auto (giocatore o IA più lenta) è davanti entro 19 m nella stessa corsia, scarta sul lato libero
-  let desiredOver = 0;
+  // 3) Traiettoria Racing dinamica (esterno in ingresso -> corda interna -> uscita larga) + sorpasso pulito
+  const baseLane = (isMtn ? ai.laneOffset * 0.34 : (T.isLong ? ai.longLane * 0.32 : ai.laneOffset * 0.32));
   const fwdX = T.tx[bi], fwdZ = T.tz[bi];
   const lftX = T.tz[bi], lftZ = -T.tx[bi];
   const myLat = (s.x - T.px[bi]) * lftX + (s.z - T.pz[bi]) * lftZ;
+  const vLatOut = (s.vxW * lftX + s.vzW * lftZ) * Math.sign(myLat || 1);
+
+  // T.kk > 0 => curva a sinistra => corda interna verso +l = (tz, -tx)
+  let apexLat = 0;
+  if (Math.abs(kNearAvg) > 0.004) {
+    apexLat = Math.sign(kNearAvg) * clamp(Math.abs(kNearAvg) * 48, 0, 1) * halfW * cfg.apexGain;
+  } else if (Math.abs(kMidAvg) > 0.005) {
+    apexLat = -Math.sign(kMidAvg) * clamp(Math.abs(kMidAvg) * 35, 0, 0.45) * halfW * cfg.apexGain;
+  }
+
+  // Sorpasso attivo: scarta sul lato libero sui rettilinei, ma evita dive-bomb verso il bordo nei tornanti stretti
+  let desiredOver = 0;
   const others = [st, ...getActiveAI().filter(o => o !== ai).map(o => o.st)];
+  const inTightBend = Math.abs(kNearAvg) > 0.014;
   for (const ob of others) {
     const dx = ob.x - s.x, dz = ob.z - s.z;
     const along = dx * fwdX + dz * fwdZ;
-    if (along < 2.2 || along > 19.5) continue;
+    if (along < 2.2 || along > 18.0) continue;
     const dLat = dx * lftX + dz * lftZ;
-    if (Math.abs(dLat) < 3.6) {
-      // Scegli il lato con più spazio disponibile rispetto al centro pista
-      const goLeft = (myLat + 4.4 < halfW) && (dLat <= 0 || myLat - 4.4 < -halfW);
-      desiredOver = (goLeft ? 1 : -1) * 4.4;
+    if (Math.abs(dLat) < 3.4) {
+      const overStep = inTightBend ? 2.4 : 3.8;
+      const goLeft = (myLat + overStep < halfW * 0.80) && (dLat <= 0 || myLat - overStep < -halfW * 0.80);
+      desiredOver = (goLeft ? 1 : -1) * overStep;
       break;
     }
   }
-  ai.overtakeOff = lerp(ai.overtakeOff || 0, desiredOver, 1 - Math.exp(-dt * 4.5));
-  const targetLat = clamp(apexLat + baseLane * (1 - Math.min(0.65, Math.abs(kNearAvg) * 28)) + ai.overtakeOff, -halfW, halfW);
+  ai.overtakeOff = lerp(ai.overtakeOff || 0, desiredOver, 1 - Math.exp(-dt * 4.0));
+  const latLimit = halfW * 0.84;
+  const targetLat = clamp(apexLat + baseLane * (1 - Math.min(0.75, Math.abs(kNearAvg) * 32)) + ai.overtakeOff, -latLimit, latLimit);
 
-  // Punto di mira dinamico (lookahead più vicino nei tornanti per precisione di corda, più lungo sui rettilinei)
-  const laDist = clamp(cfg.laBase + speed * cfg.laSpd - kNearMax * 110, 6.2, 34);
+  // Punto di mira (lookahead adattivo: vicino nei tornanti e se vicino al bordo per rientrare subito sull'asfalto!)
+  const edgeFrac = clamp((Math.abs(myLat) - halfW * 0.65) / (halfW * 0.35), 0, 1);
+  const laDist = clamp((cfg.laBase + speed * cfg.laSpd - kNearMax * 85) * (1 - edgeFrac * 0.32), 6.2, 28.0);
   const laOff = Math.max(2, Math.round(laDist / T.ds));
   const laIdx = isMtn ? Math.min(N - 1, bi + laOff) : (bi + laOff) % N;
   const lx = T.tz[laIdx], lz = -T.tx[laIdx];
   const tx = T.px[laIdx] + lx * targetLat;
   const tz = T.pz[laIdx] + lz * targetLat;
   const desiredPsi = Math.atan2(tx - s.x, tz - s.z);
-  let err = desiredPsi - s.psi;
-  while (err > Math.PI) err -= Math.PI * 2;
-  while (err < -Math.PI) err += Math.PI * 2;
 
-  // 4) Controllore PRO-DRIFT & CONTROSTERZO ATTIVO (derapata veloce e fumosa in curva/tornanti senza testacoda!)
-  // Convenzione: curva a sinistra => r > 0, vy < 0, beta < 0 => controsterzo a destra (delta < 0) = +beta * counterK
-  const beta = speed > 3.5 ? Math.atan2(s.vy, Math.max(s.vx, 2.2)) : 0;
+  // 4) CONTROLLO CLOSED-LOOP YAW-RATE + DRIFT-CATCH NON CLAMPATO (zero sottosterzo, zero testacoda, drift controllati 16°–32°!)
+  // In physicsStep: velPsi = psi + beta; alphaF ≈ beta + (a*r)/vx - delta.
+  // turnAlpha pilota l'imbardata desiderata fino al picco aderenza anteriore (~alphaPeakF = 0.148 rad),
+  // mentre catchAlpha aggiunge controsterzo diretto sul retrotreno SENZA essere tagliato dal clamp di ingresso!
+  const beta = speed > 3.0 ? Math.atan2(s.vy, Math.max(s.vx, 2.0)) : 0;
   const absBeta = Math.abs(beta);
+  const velPsi = s.psi + beta;
 
+  let courseErr = desiredPsi - velPsi;
+  while (courseErr > Math.PI) courseErr -= Math.PI * 2;
+  while (courseErr < -Math.PI) courseErr += Math.PI * 2;
+
+  const maxSafeR = (effLatG * 1.12) / Math.max(speed, 7.0);
+  const rDesired = clamp(courseErr * cfg.yawK + speed * kNearAvg * 0.65, -maxSafeR, maxSafeR);
+  const rErr = rDesired - s.r;
+  const maxAlphaF = clamp(0.165 + 1.8 / Math.max(speed, 6.0), 0.175, 0.34);
+  const turnAlpha  = clamp(rErr * 0.32 + courseErr * 0.35, -maxAlphaF, maxAlphaF);
+  const catchAlpha = clamp(beta * 0.62, -0.32, 0.32);
+  const ffYaw = (P.a * s.r) / Math.max(speed, 6.0);
+  const targetDelta = clamp(beta + ffYaw + turnAlpha + catchAlpha, -P.maxSteer, P.maxSteer);
+  s.delta = lerp(s.delta, targetDelta, 1 - Math.exp(-dt * 30));
+
+  // 5) FRENATA CINEMATICA PULITA + DRIFT DI POTENZA CONTROLLATO ALLA CORDA + CONTROLLO TRAZIONE SU NEVE/CURVE
   ai.driftCooldown = Math.max(0, (ai.driftCooldown || 0) - dt);
   ai.driftPulseT   = Math.max(0, (ai.driftPulseT   || 0) - dt);
 
-  // Innesca il drift (colpo secco di freno a mano + inserimento) in curve medio-strette/tornanti a velocità sostenuta
-  const sharpTurn = kNearMax > cfg.driftK && speed > (isMtn ? 12.5 : 15.5);
-  const alignedIntoTurn = kNearSign !== 0 && (err * kNearSign) > 0.045;
-  if (sharpTurn && alignedIntoTurn && absBeta < 0.17 && ai.driftCooldown <= 0 && cfg.driftPower > 0.25) {
-    ai.driftPulseT = 0.11 + 0.06 * cfg.driftPower;
-    ai.driftCooldown = 1.65;
+  const overspeed = speed - vTarget;
+  const nearEdgeOut = Math.abs(myLat) > halfW * 0.80 && vLatOut > 0.8;
+  // Innesca il drift SOLO quando ha già completato la staccata (overspeed <= 0.8) ed è alla corda di una curva stretta!
+  const inApexZone = kNearMax > cfg.driftK && speed > (isMtn ? 11.5 : 14.5) && overspeed <= 0.8 && !nearEdgeOut && surfMu > 0.60;
+  const turningClean = kNearSign !== 0 && (courseErr * kNearSign) > 0.035 && Math.abs(myLat) < halfW * 0.78;
+  if (inApexZone && turningClean && absBeta < 0.16 && ai.driftCooldown <= 0 && cfg.driftPower > 0.30) {
+    ai.driftPulseT = 0.058 + 0.040 * cfg.driftPower;
+    ai.driftCooldown = 1.95;
   }
 
-  // Sterzo combinato: tracking della corda + controsterzo proporzionale allo slip angle + smorzamento imbardata
-  const overRotating = absBeta > 0.44 || Math.abs(s.r) > 1.85;
-  const dynCounter = overRotating ? cfg.counterK * 1.38 : cfg.counterK;
-  const trackSteer = err * cfg.steerK;
-  const driftStabilize = beta * dynCounter - s.r * cfg.yawDamp;
-  const targetDelta = clamp(trackSteer + driftStabilize, -P.maxSteer, P.maxSteer);
-  // Sterzo rapido da pilota pro (reattivo nei controsterzi)
-  s.delta = lerp(s.delta, targetDelta, 1 - Math.exp(-dt * 22));
-
-  // 5) Gestione Gas, Staccata Tardiva, Freno a Mano (flick) e Potenza in Uscita di Drift
-  const isDrifting = absBeta > 0.14 && speed > 10;
-  if (ai.driftPulseT > 0 && absBeta < 0.34) {
-    // Colpo secco di innesco drift: trasferimento di carico + spinta di coppia subito dopo
-    ai.inp.handbrake = 0.62 * cfg.driftPower;
-    ai.inp.brake = speed > vTarget + 2.5 ? 0.35 : 0.0;
-    ai.inp.throttle = 0.85;
+  const isDrifting = absBeta > 0.12 && speed > 10;
+  const stabBrakeCap = absBeta > 0.28 ? 0.68 : 1.0;
+  if (overspeed > 0.6) {
+    // Staccata potente e dritta al limite degli pneumatici (NIENTE freno a mano in staccata!)
+    ai.inp.handbrake = 0;
+    ai.inp.throttle = 0;
+    ai.inp.brake = clamp(0.32 + overspeed * 0.24, 0.32, stabBrakeCap);
+  } else if (ai.driftPulseT > 0 && absBeta < 0.24 && overspeed <= 0.6 && !nearEdgeOut) {
+    // Brevissimo tocco di leva per far partire il posteriore in derapata pulita alla corda
+    ai.inp.handbrake = 0.54 * cfg.driftPower;
+    ai.inp.brake = 0;
+    ai.inp.throttle = 0.90;
   } else {
     ai.inp.handbrake = 0;
-    const overspeed = speed - vTarget;
-    if (overspeed > 1.2) {
-      // Staccata al limite con trail-braking progressivo
-      ai.inp.throttle = 0.0;
-      ai.inp.brake = clamp(overspeed * cfg.brakeK, 0.22, 1.0);
-    } else if (overRotating && absBeta > 0.56) {
-      // Recupero anti-testacoda istantaneo: parzializza il gas finché l'angolo torna nella finestra veloce
-      ai.inp.brake = 0;
-      ai.inp.throttle = 0.38;
+    ai.inp.brake = nearEdgeOut && overspeed > -2.5 ? clamp(0.25 + edgeFrac * 0.35, 0.25, 0.55) : 0;
+    let thrCmd;
+    if (absBeta > 0.44 || Math.abs(s.r) > 2.15) {
+      // Protezione anti-testacoda istantanea: chiude il gas finché rientra nell'angolo veloce (<25°)
+      thrCmd = 0.26;
+    } else if (nearEdgeOut) {
+      thrCmd = 0.55;
     } else if (isDrifting) {
-      // Powerslide in piena spinta: gas altissimo per tenere l'angolo e fiondarsi fuori dalla corda!
-      ai.inp.brake = 0;
-      ai.inp.throttle = clamp(cfg.thrCap - Math.max(0, absBeta - 0.34) * 1.15, 0.72, cfg.thrCap);
+      // Powerslide ad alta velocità in uscita: gas modulato per tenere il drift fumoso e fiondarsi sul rettilineo!
+      thrCmd = clamp(cfg.thrCap - Math.max(0, absBeta - 0.30) * 1.45, 0.68, cfg.thrCap);
     } else {
       // Rettilineo o curvone veloce: GAS PIENO 100%!
-      ai.inp.brake = 0;
-      ai.inp.throttle = clamp(cfg.thrCap - Math.max(0, Math.abs(err) - 0.18) * 0.45, 0.75, cfg.thrCap);
+      thrCmd = clamp(cfg.thrCap - Math.max(0, Math.abs(courseErr) - 0.22) * 0.60, 0.75, cfg.thrCap);
     }
+    // Traction Control racing in curva e su neve/bagnato: evita pattinamenti eccessivi (kappa > 0.40) che fanno perdere il posteriore
+    const kappaLim = surfMu < 0.70 ? 0.24 : (absBeta > 0.16 ? 0.36 : 0.60);
+    if (s.kappaR > kappaLim && (absBeta > 0.14 || surfMu < 0.70)) {
+      const tcScale = clamp(1.0 - (s.kappaR - kappaLim) * (surfMu < 0.70 ? 1.45 : 0.95), 0.35, 1.0);
+      thrCmd *= tcScale;
+    }
+    ai.inp.throttle = thrCmd;
   }
   ai.inp.clutch = 0;
 
-  // 6) Recupero anti-blocco (se mai un urto violento o un testacoda rallenta l'IA)
-  if (speed < 3.2) ai.stuckT = (ai.stuckT || 0) + dt;
+  // 6) Recupero anti-blocco di sicurezza
+  if (speed < 3.0) ai.stuckT = (ai.stuckT || 0) + dt;
   else ai.stuckT = 0;
-  if (ai.stuckT > 1.1) {
+  if (ai.stuckT > 1.2) {
     s.psi = Math.atan2(T.tx[bi], T.tz[bi]);
-    s.r = 0; s.vy = 0; s.vx = Math.max(s.vx, 8.5);
+    s.r = 0; s.vy = 0; s.vx = Math.max(s.vx, 9.0);
     s.vxW = Math.sin(s.psi) * s.vx; s.vzW = Math.cos(s.psi) * s.vx;
     ai.stuckT = 0;
   }
 
-  // 7) Cambio marcia racing ottimizzato (sempre sotto limRPM -> zero murata a limitatore + scalata aggressiva in staccata!)
+  // 7) Cambio marcia racing con soglia velocità (zero slittamento -> 2ª prematura allo start e zero fuorigiri in scalata!)
   const rpm = s.wE * RAD2RPM;
-  const effShiftDn = ai.inp.brake > 0.25 ? (cfg.shiftDn + 650) : cfg.shiftDn;
+  const effShiftDn = ai.inp.brake > 0.25 ? (cfg.shiftDn + 500) : cfg.shiftDn;
   if (s.gear <= 0) s.gear = 1;
-  else if (rpm >= cfg.shiftUp && s.gear < 5) s.gear++;
-  else if (rpm <= effShiftDn && s.gear > 1) s.gear--;
+  else if (rpm >= cfg.shiftUp && speedKmh >= AI_UPSHIFT_MIN_KMH[s.gear] && s.gear < 5) s.gear++;
+  else if (rpm <= effShiftDn && speedKmh <= AI_DOWNSHIFT_MAX_KMH[s.gear] && s.gear > 1) s.gear--;
 }
 
 function clampCarToTrack(carSt, hintIdx) {
