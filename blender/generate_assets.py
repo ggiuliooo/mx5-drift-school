@@ -1118,6 +1118,377 @@ def generate_paddock_gazebo():
 
 
 # =====================================================================
+#  9. VEICOLO 4: MCLAREN 765LT (Arancione Papaya + Quad Scarichi + Aero Carbonio)
+# =====================================================================
+
+def generate_mclaren_765lt():
+    clear_scene()
+    tex = build_pbr_textures()
+
+    paint_mat = make_pbr_mat("McLarenPaint", base_color=(0.94, 0.30, 0.015, 1.0),
+                             metallic=0.38, roughness=0.19, coat=1.0, coat_rough=0.045,
+                             rough_img=tex['paint_rough'], normal_img=tex['paint_normal'],
+                             normal_strength=0.17, uv_scale=4.0)
+    carbon_mat = make_pbr_mat("McLarenCarbon", base_color=(1.0, 1.0, 1.0, 1.0),
+                              metallic=0.22, roughness=0.35, coat=0.55, coat_rough=0.14,
+                              albedo_img=tex['carbon_albedo'], rough_img=tex['carbon_rough'],
+                              normal_img=tex['carbon_normal'], normal_strength=0.65, uv_scale=10.0)
+    glass_mat = make_pbr_mat("McLarenGlass", base_color=(0.035, 0.05, 0.075, 1.0),
+                             metallic=0.12, roughness=0.05, coat=1.0, coat_rough=0.03, alpha=0.84)
+    dark_mat = make_pbr_mat("McLarenMesh", base_color=(0.04, 0.042, 0.048, 1.0),
+                            metallic=0.08, roughness=0.80)
+    titanium_mat = make_pbr_mat("McLarenExhaust", base_color=(0.76, 0.72, 0.68, 1.0),
+                                metallic=0.95, roughness=0.20)
+    head_mat = make_pbr_mat("McLarenHeadLED", base_color=(1.0, 0.99, 0.96, 1.0),
+                            roughness=0.10, emission=(1.0, 0.98, 0.94), emission_strength=2.8)
+    tail_mat = make_pbr_mat("McLarenTailLED", base_color=(0.98, 0.06, 0.04, 1.0),
+                            roughness=0.12, emission=(1.0, 0.08, 0.04), emission_strength=2.9)
+    tire_mat = make_pbr_mat("TireRubber", base_color=(0.045, 0.048, 0.052, 1.0),
+                            roughness=0.86, rough_img=tex['tire_rough'],
+                            normal_img=tex['tire_normal'], normal_strength=0.8, uv_scale=3.0)
+    rim_mat = make_pbr_mat("McLarenBlackRim", base_color=(0.07, 0.075, 0.085, 1.0),
+                           metallic=0.85, roughness=0.20, coat=0.6)
+    rotor_mat = make_pbr_mat("BrakeRotor", base_color=(0.50, 0.52, 0.56, 1.0),
+                             metallic=0.85, roughness=0.35)
+    caliper_mat = make_pbr_mat("McLarenCaliper", base_color=(0.92, 0.16, 0.02, 1.0),
+                               metallic=0.25, roughness=0.26, coat=0.7)
+
+    body_grp = bpy.data.objects.new("CarBody", None)
+    bpy.context.collection.objects.link(body_grp)
+
+    # Scocca scolpita 765LT: muso affusolato basso, fiancate scavate a goccia, coda Longtail allungata
+    stations = [
+        (-2.30, [(0.0, 0.16), (0.56, 0.17), (0.76, 0.25), (0.72, 0.36), (0.44, 0.41), (0.0, 0.41)]),
+        (-2.06, [(0.0, 0.16), (0.74, 0.18), (0.92, 0.34), (0.88, 0.52), (0.58, 0.55), (0.0, 0.49)]),
+        (-1.62, [(0.0, 0.16), (0.82, 0.19), (0.98, 0.42), (0.95, 0.66), (0.66, 0.64), (0.0, 0.57)]),
+        (-1.18, [(0.0, 0.17), (0.82, 0.20), (0.97, 0.46), (0.94, 0.72), (0.66, 0.69), (0.0, 0.64)]),
+        (-0.62, [(0.0, 0.17), (0.82, 0.20), (0.90, 0.42), (0.88, 0.71), (0.65, 0.72), (0.0, 0.70)]),
+        ( 0.02, [(0.0, 0.17), (0.83, 0.20), (0.92, 0.44), (0.90, 0.74), (0.66, 0.75), (0.0, 0.73)]),
+        ( 0.68, [(0.0, 0.18), (0.86, 0.22), (0.99, 0.48), (0.97, 0.82), (0.72, 0.82), (0.0, 0.77)]),
+        ( 1.28, [(0.0, 0.19), (0.87, 0.24), (1.01, 0.50), (0.98, 0.85), (0.74, 0.84), (0.0, 0.79)]),
+        ( 1.84, [(0.0, 0.21), (0.82, 0.27), (0.95, 0.50), (0.93, 0.82), (0.70, 0.81), (0.0, 0.77)]),
+        ( 2.24, [(0.0, 0.26), (0.72, 0.31), (0.86, 0.50), (0.84, 0.74), (0.60, 0.75), (0.0, 0.73)]),
+    ]
+    build_lofted_hull("Mc765_Hull", stations, paint_mat, subsurf_levels=1, uv_scale=0.6, parent=body_grp)
+
+    # Abitacolo a goccia McLaren (teardrop glass canopy nero lucido + tetto carbonio raccordato)
+    canopy_stations = [
+        (-0.92, [(0.0, 0.65), (0.56, 0.67), (0.54, 0.70), (0.0, 0.71)]),
+        (-0.42, [(0.0, 0.68), (0.64, 0.71), (0.56, 0.96), (0.0, 1.01)]),
+        ( 0.12, [(0.0, 0.71), (0.62, 0.74), (0.50, 1.13), (0.0, 1.17)]),
+        ( 0.66, [(0.0, 0.74), (0.56, 0.76), (0.44, 1.08), (0.0, 1.12)]),
+        ( 1.24, [(0.0, 0.76), (0.46, 0.78), (0.36, 0.90), (0.0, 0.89)]),
+        ( 1.72, [(0.0, 0.77), (0.36, 0.78), (0.28, 0.81), (0.0, 0.80)]),
+    ]
+    build_lofted_hull("Mc765_Canopy", canopy_stations, glass_mat, subsurf_levels=1, uv_scale=0.8, parent=body_grp)
+    # Tetto in carbonio scolpito che segue perfettamente la curva del padiglione (zero gradini!)
+    mc_roof_stations = [
+        (-0.18, [(0.0, 1.03), (0.46, 1.01), (0.44, 1.05), (0.0, 1.075)]),
+        ( 0.16, [(0.0, 1.08), (0.48, 1.06), (0.46, 1.125), (0.0, 1.155)]),
+        ( 0.58, [(0.0, 1.05), (0.43, 1.03), (0.40, 1.095), (0.0, 1.125)]),
+        ( 0.88, [(0.0, 0.97), (0.36, 0.96), (0.34, 0.995), (0.0, 1.015)]),
+    ]
+    build_lofted_hull("Mc765_CarbonRoof", mc_roof_stations, carbon_mat, subsurf_levels=1, uv_scale=1.0, parent=body_grp)
+
+    # Splitter anteriore esteso Longtail in carbonio + dive plane + fondo piatto
+    make_beveled_box("Mc765_FrontSplitter", (1.94, 0.52, 0.05), (0.0, -2.18, 0.15), carbon_mat, bevel=0.014, parent=body_grp)
+    make_beveled_box("Mc765_FrontIntake", (1.44, 0.16, 0.18), (0.0, -2.20, 0.26), dark_mat, bevel=0.014, parent=body_grp)
+    make_beveled_box("Mc765_Underbody", (1.66, 3.92, 0.06), (0.0, -0.02, 0.155), dark_mat, bevel=0.01, parent=body_grp)
+
+    for sx in (-1.0, 1.0):
+        # Iconici "eye-socket" fari anteriori neri con lama LED bianca orizzontale
+        make_beveled_box(f"Mc765_EyeSocket_{'L' if sx > 0 else 'R'}", (0.40, 0.34, 0.14), (sx * 0.62, -1.94, 0.46), dark_mat, bevel=0.025, rot=(0.24, sx * -0.18, sx * 0.24), parent=body_grp)
+        make_beveled_box(f"Mc765_HeadDRL_{'L' if sx > 0 else 'R'}", (0.36, 0.05, 0.030), (sx * 0.64, -2.06, 0.47), head_mat, bevel=0.008, rot=(0.18, sx * -0.12, sx * 0.24), parent=body_grp)
+        # Dive-plane laterale in carbonio su splitter e dietro ruota anteriore
+        make_beveled_box(f"Mc765_DivePlane_{'L' if sx > 0 else 'R'}", (0.035, 0.34, 0.16), (sx * 0.96, -2.10, 0.22), carbon_mat, bevel=0.008, parent=body_grp)
+        make_beveled_box(f"Mc765_FrontFenderVent_{'L' if sx > 0 else 'R'}", (0.14, 0.28, 0.025), (sx * 0.78, -1.30, 0.69), carbon_mat, bevel=0.006, parent=body_grp)
+        # Minigonna in carbonio + pinna laterale posteriore
+        make_beveled_box(f"Mc765_Skirt_{'L' if sx > 0 else 'R'}", (0.12, 2.30, 0.07), (sx * 0.92, -0.02, 0.18), carbon_mat, bevel=0.015, parent=body_grp)
+        make_beveled_box(f"Mc765_RearFenderFin_{'L' if sx > 0 else 'R'}", (0.045, 0.36, 0.26), (sx * 0.94, 1.88, 0.42), carbon_mat, bevel=0.01, parent=body_grp)
+        # Specchietto in carbonio su stelo arancione/nero
+        make_beveled_box(f"Mc765_MirStalk_{'L' if sx > 0 else 'R'}", (0.045, 0.12, 0.07), (sx * 0.86, -0.48, 0.76), paint_mat, bevel=0.008, rot=(0.25, 0, sx * -0.25), parent=body_grp)
+        make_beveled_box(f"Mc765_MirCap_{'L' if sx > 0 else 'R'}", (0.20, 0.13, 0.075), (sx * 0.96, -0.52, 0.81), carbon_mat, bevel=0.022, parent=body_grp)
+        # Fanali posteriori a lama LED sottile curva (HDR emissivi!)
+        make_beveled_box(f"Mc765_TailLED_{'L' if sx > 0 else 'R'}", (0.50, 0.055, 0.036), (sx * 0.56, 2.24, 0.68), tail_mat, bevel=0.008, rot=(0, 0, sx * -0.10), parent=body_grp)
+
+    # Griglia posteriore a nido d'ape + QUAD scarichi centrali alti in titanio (firma 765LT!)
+    make_beveled_box("Mc765_RearMesh", (1.64, 0.14, 0.28), (0.0, 2.18, 0.58), dark_mat, bevel=0.016, parent=body_grp)
+    for idx, sx in enumerate((-0.27, -0.09, 0.09, 0.27)):
+        make_cylinder_part(f"Mc765_QuadExhaust_{idx}", 0.046, 0.046, 0.20, 16, (sx, 2.22, 0.60), titanium_mat, rot=(math.pi * 0.5, 0, 0), parent=body_grp)
+
+    # Alettone attivo Longtail arancione rialzato + estrattore carbonio a 6 pinne
+    make_beveled_box("Mc765_ActiveWing", (1.58, 0.34, 0.048), (0.0, 2.08, 0.89), paint_mat, bevel=0.015, rot=(-0.10, 0, 0), parent=body_grp)
+    for sx in (-0.42, 0.42):
+        make_beveled_box(f"Mc765_WingStrut_{'L' if sx > 0 else 'R'}", (0.04, 0.14, 0.14), (sx, 2.04, 0.81), carbon_mat, bevel=0.006, parent=body_grp)
+    make_beveled_box("Mc765_DiffuserBase", (1.66, 0.32, 0.22), (0.0, 2.14, 0.27), carbon_mat, bevel=0.015, parent=body_grp)
+    for k in range(-2, 3):
+        make_beveled_box(f"Mc765_DiffFin_{k+2}", (0.025, 0.32, 0.21), (k * 0.28, 2.16, 0.25), carbon_mat, bevel=0.006, parent=body_grp)
+
+    # 4 Ruote indipendenti 10 razze forgiate nero lucido + pinze rosse/arancio
+    wheel_specs = [
+        ("Wheel_FR", (-0.90, -1.28, 0.32), 0.32, 0.25, False),
+        ("Wheel_FL", ( 0.90, -1.28, 0.32), 0.32, 0.25, True),
+        ("Wheel_RR", (-0.92,  1.26, 0.33), 0.33, 0.29, False),
+        ("Wheel_RL", ( 0.92,  1.26, 0.33), 0.33, 0.29, True),
+    ]
+    for wname, pos, rad, wid, is_l in wheel_specs:
+        build_detailed_wheel(wname, rad, wid, is_l, 10, tire_mat, rim_mat, rotor_mat, caliper_mat, pos)
+
+    return export_glb(os.path.join(OUT_DIR, "mclaren_765lt.glb"))
+
+
+# =====================================================================
+# 10. VEICOLO 5: LAMBORGHINI AVENTADOR (Verde Mantis + Linee Stealth Y-LED)
+# =====================================================================
+
+def generate_lambo_aventador():
+    clear_scene()
+    tex = build_pbr_textures()
+
+    paint_mat = make_pbr_mat("LamboPaint", base_color=(0.14, 0.56, 0.045, 1.0),
+                             metallic=0.40, roughness=0.19, coat=1.0, coat_rough=0.045,
+                             rough_img=tex['paint_rough'], normal_img=tex['paint_normal'],
+                             normal_strength=0.17, uv_scale=4.0)
+    carbon_mat = make_pbr_mat("LamboCarbon", base_color=(1.0, 1.0, 1.0, 1.0),
+                              metallic=0.22, roughness=0.35, coat=0.55, coat_rough=0.14,
+                              albedo_img=tex['carbon_albedo'], rough_img=tex['carbon_rough'],
+                              normal_img=tex['carbon_normal'], normal_strength=0.65, uv_scale=10.0)
+    glass_mat = make_pbr_mat("LamboGlass", base_color=(0.035, 0.05, 0.075, 1.0),
+                             metallic=0.12, roughness=0.05, coat=1.0, coat_rough=0.03, alpha=0.84)
+    dark_mat = make_pbr_mat("LamboTrim", base_color=(0.04, 0.042, 0.046, 1.0),
+                            metallic=0.08, roughness=0.82)
+    chrome_mat = make_pbr_mat("LamboExhaust", base_color=(0.74, 0.76, 0.80, 1.0),
+                              metallic=0.95, roughness=0.18)
+    head_mat = make_pbr_mat("LamboHeadLED", base_color=(0.98, 1.0, 1.0, 1.0),
+                            roughness=0.10, emission=(0.96, 0.99, 1.0), emission_strength=2.8)
+    tail_mat = make_pbr_mat("LamboTailY", base_color=(0.98, 0.05, 0.04, 1.0),
+                            roughness=0.12, emission=(1.0, 0.06, 0.04), emission_strength=3.0)
+    tire_mat = make_pbr_mat("TireRubber", base_color=(0.045, 0.048, 0.052, 1.0),
+                            roughness=0.86, rough_img=tex['tire_rough'],
+                            normal_img=tex['tire_normal'], normal_strength=0.8, uv_scale=3.0)
+    rim_mat = make_pbr_mat("LamboBlackRim", base_color=(0.065, 0.07, 0.08, 1.0),
+                           metallic=0.86, roughness=0.20, coat=0.6)
+    rotor_mat = make_pbr_mat("BrakeRotor", base_color=(0.50, 0.52, 0.56, 1.0),
+                             metallic=0.85, roughness=0.35)
+    caliper_mat = make_pbr_mat("LamboCaliper", base_color=(0.20, 0.78, 0.06, 1.0),
+                               metallic=0.30, roughness=0.25, coat=0.7)
+
+    body_grp = bpy.data.objects.new("CarBody", None)
+    bpy.context.collection.objects.link(body_grp)
+
+    # Scocca a cuneo affilatissimo stile caccia stealth (larghissima 2.02m, bassissima 1.14m!)
+    stations = [
+        (-2.34, [(0.0, 0.16), (0.64, 0.17), (0.82, 0.24), (0.78, 0.35), (0.48, 0.39), (0.0, 0.40)]),
+        (-2.08, [(0.0, 0.16), (0.78, 0.18), (0.95, 0.32), (0.92, 0.48), (0.62, 0.52), (0.0, 0.49)]),
+        (-1.62, [(0.0, 0.16), (0.86, 0.19), (1.01, 0.40), (0.98, 0.62), (0.68, 0.62), (0.0, 0.58)]),
+        (-1.12, [(0.0, 0.17), (0.86, 0.20), (1.01, 0.45), (0.98, 0.68), (0.70, 0.69), (0.0, 0.66)]),
+        (-0.52, [(0.0, 0.17), (0.88, 0.20), (0.98, 0.44), (0.95, 0.70), (0.70, 0.73), (0.0, 0.71)]),
+        ( 0.14, [(0.0, 0.17), (0.89, 0.21), (1.00, 0.46), (0.98, 0.74), (0.72, 0.77), (0.0, 0.75)]),
+        ( 0.80, [(0.0, 0.18), (0.91, 0.22), (1.03, 0.50), (1.00, 0.80), (0.75, 0.82), (0.0, 0.78)]),
+        ( 1.40, [(0.0, 0.19), (0.91, 0.24), (1.03, 0.52), (1.00, 0.83), (0.75, 0.83), (0.0, 0.79)]),
+        ( 1.96, [(0.0, 0.21), (0.86, 0.27), (0.98, 0.52), (0.96, 0.81), (0.72, 0.81), (0.0, 0.77)]),
+        ( 2.28, [(0.0, 0.27), (0.78, 0.32), (0.92, 0.52), (0.90, 0.76), (0.66, 0.76), (0.0, 0.74)]),
+    ]
+    build_lofted_hull("Lambo_Hull", stations, paint_mat, subsurf_levels=1, uv_scale=0.6, parent=body_grp)
+
+    # Cabina piatta e spigolosa con parabrezza ultra-inclinato
+    canopy_stations = [
+        (-1.02, [(0.0, 0.64), (0.60, 0.66), (0.58, 0.68), (0.0, 0.69)]),
+        (-0.46, [(0.0, 0.69), (0.68, 0.72), (0.60, 0.96), (0.0, 0.99)]),
+        ( 0.08, [(0.0, 0.72), (0.66, 0.75), (0.54, 1.11), (0.0, 1.14)]),
+        ( 0.62, [(0.0, 0.75), (0.62, 0.78), (0.50, 1.09), (0.0, 1.12)]),
+        ( 1.24, [(0.0, 0.77), (0.56, 0.79), (0.46, 0.94), (0.0, 0.92)]),
+        ( 1.88, [(0.0, 0.76), (0.46, 0.77), (0.38, 0.82), (0.0, 0.81)]),
+    ]
+    build_lofted_hull("Lambo_Canopy", canopy_stations, glass_mat, subsurf_levels=1, uv_scale=0.8, parent=body_grp)
+    # Tetto verde scolpito flush sul padiglione (nessun distacco!) + lamelle cofano V12
+    lambo_roof_stations = [
+        (-0.22, [(0.0, 1.00), (0.52, 0.98), (0.49, 1.025), (0.0, 1.055)]),
+        ( 0.12, [(0.0, 1.05), (0.52, 1.03), (0.48, 1.095), (0.0, 1.125)]),
+        ( 0.56, [(0.0, 1.04), (0.48, 1.02), (0.45, 1.080), (0.0, 1.108)]),
+        ( 0.92, [(0.0, 0.97), (0.44, 0.95), (0.41, 0.995), (0.0, 1.015)]),
+    ]
+    build_lofted_hull("Lambo_Roof", lambo_roof_stations, paint_mat, subsurf_levels=1, uv_scale=0.7, parent=body_grp)
+    for k in range(4):
+        make_beveled_box(f"Lambo_V12Louver_{k}", (0.76 - k * 0.04, 0.10, 0.024), (0.0, 1.06 + k * 0.20, 0.90 - k * 0.030), dark_mat, bevel=0.006, rot=(-0.15, 0, 0), parent=body_grp)
+
+    # Paraurti anteriore aggressivo nero a Y + splitter + fondo piatto
+    make_beveled_box("Lambo_FrontSplitter", (1.96, 0.46, 0.055), (0.0, -2.20, 0.155), carbon_mat, bevel=0.012, parent=body_grp)
+    make_beveled_box("Lambo_FrontBumperBlack", (1.64, 0.20, 0.21), (0.0, -2.22, 0.26), dark_mat, bevel=0.014, parent=body_grp)
+    make_beveled_box("Lambo_Underbody", (1.74, 3.98, 0.06), (0.0, -0.02, 0.155), dark_mat, bevel=0.01, parent=body_grp)
+
+    for sx in (-1.0, 1.0):
+        # Fari anteriori affilati con firma luminosa a Y bianca
+        make_beveled_box(f"Lambo_HeadHousing_{'L' if sx > 0 else 'R'}", (0.44, 0.26, 0.08), (sx * 0.62, -2.02, 0.46), dark_mat, bevel=0.010, rot=(0.24, 0, sx * 0.30), parent=body_grp)
+        make_beveled_box(f"Lambo_HeadDRL_{'L' if sx > 0 else 'R'}", (0.38, 0.06, 0.032), (sx * 0.64, -2.12, 0.47), head_mat, bevel=0.006, rot=(0.20, 0, sx * 0.30), parent=body_grp)
+        # Prese d'aria laterali esagonali incassate a filo nella fiancata + minigonne carbonio
+        make_beveled_box(f"Lambo_SideScoopTop_{'L' if sx > 0 else 'R'}", (0.06, 0.56, 0.17), (sx * 0.96, 0.72, 0.64), dark_mat, bevel=0.014, rot=(0.12, 0, sx * -0.08), parent=body_grp)
+        make_beveled_box(f"Lambo_SideScoopLow_{'L' if sx > 0 else 'R'}", (0.06, 0.44, 0.16), (sx * 0.95, 0.86, 0.34), dark_mat, bevel=0.012, parent=body_grp)
+        make_beveled_box(f"Lambo_Skirt_{'L' if sx > 0 else 'R'}", (0.11, 2.32, 0.075), (sx * 0.95, -0.02, 0.185), carbon_mat, bevel=0.014, parent=body_grp)
+        # Specchietto verde su stelo angolato
+        make_beveled_box(f"Lambo_MirStalk_{'L' if sx > 0 else 'R'}", (0.045, 0.07, 0.12), (sx * 0.91, -0.46, 0.73), paint_mat, bevel=0.008, parent=body_grp)
+        make_beveled_box(f"Lambo_MirCap_{'L' if sx > 0 else 'R'}", (0.20, 0.11, 0.072), (sx * 0.99, -0.45, 0.79), paint_mat, bevel=0.016, parent=body_grp)
+        # Fanali posteriori Lamborghini a Y rossi (HDR emissivi!)
+        make_beveled_box(f"Lambo_TailBar_{'L' if sx > 0 else 'R'}", (0.48, 0.055, 0.075), (sx * 0.60, 2.29, 0.64), tail_mat, bevel=0.010, parent=body_grp)
+
+    # Fascia posteriore nera + estrattore estremo + scarico centrale esagonale + alettone basso verde/carbonio
+    make_beveled_box("Lambo_RearFascia", (1.76, 0.12, 0.24), (0.0, 2.24, 0.62), dark_mat, bevel=0.014, parent=body_grp)
+    make_beveled_box("Lambo_Diffuser", (1.74, 0.34, 0.24), (0.0, 2.18, 0.27), carbon_mat, bevel=0.014, parent=body_grp)
+    for k in range(-3, 4):
+        make_beveled_box(f"Lambo_DiffFin_{k+3}", (0.025, 0.34, 0.22), (k * 0.24, 2.20, 0.25), carbon_mat, bevel=0.005, parent=body_grp)
+    make_beveled_box("Lambo_HexExhaust", (0.36, 0.16, 0.12), (0.0, 2.28, 0.38), chrome_mat, bevel=0.018, parent=body_grp)
+    # Alettone posteriore basso come in foto
+    make_beveled_box("Lambo_RearWing", (1.74, 0.28, 0.044), (0.0, 2.14, 0.94), paint_mat, bevel=0.012, rot=(-0.08, 0, 0), parent=body_grp)
+    for sx in (-0.54, 0.54):
+        make_beveled_box(f"Lambo_WingPylon_{'L' if sx > 0 else 'R'}", (0.045, 0.14, 0.18), (sx, 2.10, 0.84), carbon_mat, bevel=0.006, parent=body_grp)
+
+    # 4 Ruote indipendenti 10 razze a Y nero lucido + pinze verdi
+    wheel_specs = [
+        ("Wheel_FR", (-0.93, -1.30, 0.32), 0.32, 0.26, False),
+        ("Wheel_FL", ( 0.93, -1.30, 0.32), 0.32, 0.26, True),
+        ("Wheel_RR", (-0.96,  1.28, 0.33), 0.33, 0.31, False),
+        ("Wheel_RL", ( 0.96,  1.28, 0.33), 0.33, 0.31, True),
+    ]
+    for wname, pos, rad, wid, is_l in wheel_specs:
+        build_detailed_wheel(wname, rad, wid, is_l, 10, tire_mat, rim_mat, rotor_mat, caliper_mat, pos)
+
+    return export_glb(os.path.join(OUT_DIR, "lambo_aventador.glb"))
+
+
+# =====================================================================
+# 11. VEICOLO 6: BMW M3 E46 (Giallo Mostarda / Phoenix Yellow + Doppio Rene + 4 Scarichi)
+# =====================================================================
+
+def generate_bmw_m3_e46():
+    clear_scene()
+    tex = build_pbr_textures()
+
+    # Phoenix Yellow / Giallo Mostarda metallizzato (come foto allegata)
+    paint_mat = make_pbr_mat("BMWM3Paint", base_color=(0.66, 0.52, 0.024, 1.0),
+                             metallic=0.48, roughness=0.20, coat=1.0, coat_rough=0.045,
+                             rough_img=tex['paint_rough'], normal_img=tex['paint_normal'],
+                             normal_strength=0.17, uv_scale=4.0)
+    carbon_mat = make_pbr_mat("BMWM3Carbon", base_color=(1.0, 1.0, 1.0, 1.0),
+                              metallic=0.18, roughness=0.38, coat=0.45, coat_rough=0.16,
+                              albedo_img=tex['carbon_albedo'], rough_img=tex['carbon_rough'],
+                              normal_img=tex['carbon_normal'], normal_strength=0.6, uv_scale=10.0)
+    glass_mat = make_pbr_mat("BMWM3Glass", base_color=(0.04, 0.06, 0.085, 1.0),
+                             metallic=0.12, roughness=0.05, coat=1.0, coat_rough=0.03, alpha=0.82)
+    dark_mat = make_pbr_mat("BMWM3Trim", base_color=(0.04, 0.042, 0.046, 1.0),
+                            metallic=0.08, roughness=0.80)
+    chrome_mat = make_pbr_mat("BMWM3Chrome", base_color=(0.82, 0.84, 0.88, 1.0),
+                              metallic=0.96, roughness=0.14)
+    plate_mat = make_pbr_mat("BMWM3Plate", base_color=(0.90, 0.92, 0.95, 1.0),
+                             metallic=0.05, roughness=0.45)
+    head_mat = make_pbr_mat("BMWM3AngelEyes", base_color=(0.98, 0.99, 1.0, 1.0),
+                            roughness=0.10, emission=(0.96, 0.98, 1.0), emission_strength=2.7)
+    tail_mat = make_pbr_mat("BMWM3TailLED", base_color=(0.94, 0.06, 0.05, 1.0),
+                            roughness=0.14, emission=(1.0, 0.08, 0.05), emission_strength=2.6)
+    tire_mat = make_pbr_mat("TireRubber", base_color=(0.045, 0.048, 0.052, 1.0),
+                            roughness=0.86, rough_img=tex['tire_rough'],
+                            normal_img=tex['tire_normal'], normal_strength=0.8, uv_scale=3.0)
+    rim_mat = make_pbr_mat("BMWM3BlackRim", base_color=(0.08, 0.085, 0.095, 1.0),
+                           metallic=0.85, roughness=0.22, coat=0.55)
+    rotor_mat = make_pbr_mat("BrakeRotor", base_color=(0.50, 0.52, 0.56, 1.0),
+                             metallic=0.85, roughness=0.35)
+    caliper_mat = make_pbr_mat("BMWM3Caliper", base_color=(0.84, 0.66, 0.06, 1.0),
+                               metallic=0.30, roughness=0.28, coat=0.6)
+
+    body_grp = bpy.data.objects.new("CarBody", None)
+    bpy.context.collection.objects.link(body_grp)
+
+    # Scocca coupé 3 volumi muscolosa BMW M3 E46 (lunghezza 4.49m, parafanghi allargati, cofano lungo)
+    stations = [
+        (-2.22, [(0.0, 0.20), (0.68, 0.21), (0.82, 0.34), (0.80, 0.58), (0.60, 0.64), (0.0, 0.65)]),
+        (-1.98, [(0.0, 0.19), (0.78, 0.21), (0.89, 0.40), (0.87, 0.68), (0.68, 0.72), (0.0, 0.73)]),
+        (-1.46, [(0.0, 0.19), (0.82, 0.21), (0.93, 0.46), (0.91, 0.76), (0.74, 0.79), (0.0, 0.81)]),
+        (-0.96, [(0.0, 0.19), (0.81, 0.21), (0.91, 0.48), (0.89, 0.82), (0.74, 0.85), (0.0, 0.86)]),
+        (-0.32, [(0.0, 0.19), (0.81, 0.21), (0.90, 0.48), (0.88, 0.84), (0.74, 0.86), (0.0, 0.86)]),
+        ( 0.42, [(0.0, 0.19), (0.82, 0.21), (0.91, 0.49), (0.89, 0.86), (0.74, 0.88), (0.0, 0.87)]),
+        ( 1.06, [(0.0, 0.20), (0.84, 0.22), (0.94, 0.51), (0.92, 0.88), (0.75, 0.89), (0.0, 0.88)]),
+        ( 1.62, [(0.0, 0.21), (0.82, 0.24), (0.92, 0.52), (0.90, 0.87), (0.72, 0.89), (0.0, 0.88)]),
+        ( 2.04, [(0.0, 0.23), (0.76, 0.26), (0.87, 0.50), (0.85, 0.84), (0.66, 0.86), (0.0, 0.85)]),
+        ( 2.20, [(0.0, 0.25), (0.68, 0.28), (0.80, 0.48), (0.78, 0.78), (0.58, 0.82), (0.0, 0.81)]),
+    ]
+    build_lofted_hull("M3_Hull", stations, paint_mat, subsurf_levels=1, uv_scale=0.65, parent=body_grp)
+
+    # Power Dome scolpito e sottile sul cofano anteriore (firma autentica BMW M3 E46)
+    dome_stations = [
+        (-1.74, [(0.0, 0.74), (0.18, 0.74), (0.16, 0.755), (0.0, 0.76)]),
+        (-1.42, [(0.0, 0.79), (0.26, 0.785), (0.22, 0.825), (0.0, 0.838)]),
+        (-1.02, [(0.0, 0.82), (0.28, 0.815), (0.24, 0.855), (0.0, 0.868)]),
+        (-0.80, [(0.0, 0.84), (0.24, 0.835), (0.20, 0.850), (0.0, 0.856)]),
+    ]
+    build_lofted_hull("M3_PowerDome", dome_stations, paint_mat, subsurf_levels=1, uv_scale=0.8, parent=body_grp)
+
+    # Abitacolo coupé 2 porte: vetrature scure a filo + guscio tetto giallo mostarda continuo
+    cabin_stations = [
+        (-0.84, [(0.0, 0.82), (0.68, 0.83), (0.65, 0.87), (0.0, 0.88)]),
+        (-0.34, [(0.0, 0.84), (0.72, 0.86), (0.59, 1.25), (0.0, 1.30)]),
+        ( 0.28, [(0.0, 0.86), (0.72, 0.88), (0.57, 1.31), (0.0, 1.35)]),
+        ( 0.90, [(0.0, 0.87), (0.70, 0.89), (0.57, 1.26), (0.0, 1.30)]),
+        ( 1.54, [(0.0, 0.87), (0.66, 0.88), (0.60, 0.92), (0.0, 0.92)]),
+    ]
+    build_lofted_hull("M3_Greenhouse", cabin_stations, glass_mat, subsurf_levels=1, uv_scale=0.8, parent=body_grp)
+
+    # Guscio tetto coupé verniciato giallo mostarda che aderisce perfettamente al padiglione (zero spazi!)
+    roof_stations = [
+        (-0.36, [(0.0, 1.19), (0.57, 1.17), (0.55, 1.23), (0.0, 1.275)]),
+        ( 0.02, [(0.0, 1.24), (0.58, 1.22), (0.56, 1.29), (0.0, 1.338)]),
+        ( 0.56, [(0.0, 1.24), (0.57, 1.22), (0.55, 1.29), (0.0, 1.335)]),
+        ( 0.94, [(0.0, 1.19), (0.56, 1.17), (0.54, 1.23), (0.0, 1.270)]),
+    ]
+    build_lofted_hull("M3_RoofShell", roof_stations, paint_mat, subsurf_levels=1, uv_scale=0.7, parent=body_grp)
+
+    # Montanti A e C perfettamente incassati sul profilo del parabrezza e lunotto (segno angolo corretto!)
+    for sx in (-1.0, 1.0):
+        # A-pillar: scende da (y=-0.30, z=1.22) a (y=-0.76, z=0.88) -> dy=+0.46, dz=+0.34 => rot_x = +atan2(0.34, 0.46) = +0.63 rad?
+        # Verifica Blender (+X = destra, +Y = dietro, +Z = alto): vettore lungo Y ruotato di +rx ha (0, cos(rx), sin(rx)) -> +Y sale in +Z!
+        # Quindi rot_x = +0.64 sale verso +Y (dietro) = inclinazione parabrezza corretta! Abbassato e rientrato a filo del vetro.
+        make_beveled_box(f"M3_APillar_{'L' if sx > 0 else 'R'}", (0.052, 0.52, 0.048), (sx * 0.59, -0.53, 1.045), paint_mat, bevel=0.012, rot=(0.64, 0, sx * -0.14), parent=body_grp)
+        # C-pillar: scende da (y=+0.86, z=1.22) a (y=+1.42, z=0.90) -> dy=+0.56, dz=-0.32 => rot_x = -0.52 rad, largo in stile Hofmeister BMW
+        make_beveled_box(f"M3_CPillar_{'L' if sx > 0 else 'R'}", (0.075, 0.60, 0.065), (sx * 0.59, 1.13, 1.06), paint_mat, bevel=0.015, rot=(-0.54, 0, sx * 0.10), parent=body_grp)
+
+    # Calandra a DOPPIO RENE BMW (cornice cromata + griglia nera) + 3 prese paraurti M + targa
+    for sx in (-1.0, 1.0):
+        make_beveled_box(f"M3_KidneyFrame_{'L' if sx > 0 else 'R'}", (0.31, 0.06, 0.16), (sx * 0.19, -2.205, 0.56), chrome_mat, bevel=0.012, parent=body_grp)
+        make_beveled_box(f"M3_KidneyMesh_{'L' if sx > 0 else 'R'}", (0.26, 0.07, 0.12), (sx * 0.19, -2.212, 0.56), dark_mat, bevel=0.008, parent=body_grp)
+        # Fari anteriori BMW con doppi Angel Eyes LED (HDR emissivi!)
+        make_beveled_box(f"M3_HeadHousing_{'L' if sx > 0 else 'R'}", (0.38, 0.16, 0.13), (sx * 0.58, -2.12, 0.57), dark_mat, bevel=0.016, rot=(0, 0, sx * 0.10), parent=body_grp)
+        make_beveled_box(f"M3_AngelEyeOuter_{'L' if sx > 0 else 'R'}", (0.14, 0.05, 0.085), (sx * 0.66, -2.18, 0.57), head_mat, bevel=0.014, parent=body_grp)
+        make_beveled_box(f"M3_AngelEyeInner_{'L' if sx > 0 else 'R'}", (0.12, 0.05, 0.075), (sx * 0.49, -2.19, 0.57), head_mat, bevel=0.012, parent=body_grp)
+        # Prese d'aria laterali paraurti M + branchie M sui parafanghi + specchietti M ovali
+        make_beveled_box(f"M3_BumperSideVent_{'L' if sx > 0 else 'R'}", (0.36, 0.10, 0.16), (sx * 0.56, -2.17, 0.30), dark_mat, bevel=0.012, parent=body_grp)
+        make_beveled_box(f"M3_FenderGill_{'L' if sx > 0 else 'R'}", (0.025, 0.20, 0.055), (sx * 0.90, -0.82, 0.68), dark_mat, bevel=0.006, parent=body_grp)
+        make_beveled_box(f"M3_MirStalk_{'L' if sx > 0 else 'R'}", (0.05, 0.07, 0.08), (sx * 0.85, -0.44, 0.88), paint_mat, bevel=0.008, parent=body_grp)
+        make_beveled_box(f"M3_MirCap_{'L' if sx > 0 else 'R'}", (0.18, 0.12, 0.09), (sx * 0.94, -0.43, 0.92), paint_mat, bevel=0.028, parent=body_grp)
+        # Fanali posteriori L-shape BMW LED (HDR emissivi!)
+        make_beveled_box(f"M3_TailLED_{'L' if sx > 0 else 'R'}", (0.44, 0.07, 0.14), (sx * 0.55, 2.20, 0.69), tail_mat, bevel=0.016, parent=body_grp)
+
+    make_beveled_box("M3_BumperCenterVent", (0.68, 0.10, 0.16), (0.0, -2.19, 0.29), dark_mat, bevel=0.012, parent=body_grp)
+    make_beveled_box("M3_FrontPlate", (0.44, 0.03, 0.10), (0.0, -2.22, 0.42), plate_mat, bevel=0.004, parent=body_grp)
+    make_beveled_box("M3_Underbody", (1.60, 3.88, 0.06), (0.0, 0.0, 0.18), dark_mat, bevel=0.01, parent=body_grp)
+
+    # Lip spoiler sottile sul baule + estrattore M + 4 scarichi cromati classici M3 (2 a sx + 2 a dx!)
+    make_beveled_box("M3_TrunkLip", (1.42, 0.09, 0.035), (0.0, 2.15, 0.86), carbon_mat, bevel=0.008, parent=body_grp)
+    make_beveled_box("M3_RearDiffuser", (1.48, 0.14, 0.15), (0.0, 2.18, 0.28), dark_mat, bevel=0.014, parent=body_grp)
+    for idx, sx in enumerate((-0.44, -0.32, 0.32, 0.44)):
+        make_cylinder_part(f"M3_QuadExhaust_{idx}", 0.038, 0.038, 0.18, 14, (sx, 2.22, 0.27), chrome_mat, rot=(math.pi * 0.5, 0, 0), parent=body_grp)
+
+    # 4 Ruote indipendenti 10 razze M Competition nero lucido + pinze oro
+    wheel_specs = [
+        ("Wheel_FR", (-0.86, -1.34, 0.32), 0.32, 0.23, False),
+        ("Wheel_FL", ( 0.86, -1.34, 0.32), 0.32, 0.23, True),
+        ("Wheel_RR", (-0.88,  1.32, 0.32), 0.32, 0.26, False),
+        ("Wheel_RL", ( 0.88,  1.32, 0.32), 0.32, 0.26, True),
+    ]
+    for wname, pos, rad, wid, is_l in wheel_specs:
+        build_detailed_wheel(wname, rad, wid, is_l, 10, tire_mat, rim_mat, rotor_mat, caliper_mat, pos)
+
+    return export_glb(os.path.join(OUT_DIR, "bmw_m3_e46.glb"))
+
+
+# =====================================================================
 #  MAIN
 # =====================================================================
 
@@ -1127,19 +1498,23 @@ def main():
     print("=" * 68)
     tot_tris = 0
     tot_kb = 0.0
-    for fn in (
+    fns = (
         generate_ferrari_sf90,
         generate_porsche_gt3rs,
         generate_mx5_nb,
+        generate_mclaren_765lt,
+        generate_lambo_aventador,
+        generate_bmw_m3_e46,
         generate_jersey_barrier,
         generate_traffic_cone,
         generate_paddock_gazebo,
-    ):
+    )
+    for fn in fns:
         t, kb = fn()
         tot_tris += t
         tot_kb += kb
     print("-" * 68)
-    print(f"TOTALE 6 asset .glb: {tot_tris} tris | {tot_kb:.1f} KB ({tot_kb/1024:.2f} MB)")
+    print(f"TOTALE {len(fns)} asset .glb: {tot_tris} tris | {tot_kb:.1f} KB ({tot_kb/1024:.2f} MB)")
     print("=" * 68)
 
 
