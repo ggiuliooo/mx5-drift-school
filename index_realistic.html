@@ -5539,11 +5539,12 @@ function buildMX5OpponentMesh() {
   return { root, body, wheels, bodyMat };
 }
 
-// Difficoltà AI selezionabile prima della gara — calibrata sulla fisica reale 600 Hz (0 muri, velocissima su dritto, curve e drift!)
+// Difficoltà AI con VELOCITÀ E ACCELERAZIONE SUL DRITTO EQUILIBRATE al giocatore (torqueMul=1.00, dragMul=1.00, limRPM=7200):
+// la differenza tra Principiante / Media / Esperto è nella guida, staccata, percorrenza curva e controllo del drift!
 const AI_DIFFICULTY = Object.freeze({
-  easy:   { label: 'Principiante', latFrac: 0.75, brakeFrac: 0.58, maxSpd: 60, thrCap: 0.96, yawK: 2.3, shiftUp: 6900, shiftDn: 3800, laBase: 8.8, laSpd: 0.34, curveLook: 95,  apexGain: 0.48, driftK: 0.022, driftPower: 0.45, torqueMul: 1.26, gripMul: 1.22, dragMul: 0.85, brakeMul: 1.24, limRPM: 7300 },
-  medium: { label: 'Media',        latFrac: 0.79, brakeFrac: 0.61, maxSpd: 72, thrCap: 1.00, yawK: 2.7, shiftUp: 6980, shiftDn: 4300, laBase: 8.0, laSpd: 0.31, curveLook: 115, apexGain: 0.58, driftK: 0.017, driftPower: 0.72, torqueMul: 1.56, gripMul: 1.46, dragMul: 0.68, brakeMul: 1.46, limRPM: 7450 },
-  expert: { label: 'Esperto',      latFrac: 0.80, brakeFrac: 0.62, maxSpd: 86, thrCap: 1.00, yawK: 3.1, shiftUp: 7050, shiftDn: 4700, laBase: 7.2, laSpd: 0.27, curveLook: 142, apexGain: 0.66, driftK: 0.014, driftPower: 0.90, torqueMul: 1.86, gripMul: 1.74, dragMul: 0.54, brakeMul: 1.72, limRPM: 7650 }
+  easy:   { label: 'Principiante', latFrac: 0.64, brakeFrac: 0.48, maxSpd: 64, thrCap: 0.82, yawK: 2.2, shiftUp: 5950, shiftDn: 3400, laBase: 9.4, laSpd: 0.36, curveLook: 92,  apexGain: 0.32, driftK: 0.025, driftPower: 0.25, torqueMul: 1.00, gripMul: 0.96, dragMul: 1.00, brakeMul: 0.96, limRPM: 7200 },
+  medium: { label: 'Media',        latFrac: 0.80, brakeFrac: 0.60, maxSpd: 68, thrCap: 0.95, yawK: 2.8, shiftUp: 6750, shiftDn: 4200, laBase: 8.0, laSpd: 0.30, curveLook: 112, apexGain: 0.56, driftK: 0.018, driftPower: 0.60, torqueMul: 1.00, gripMul: 1.00, dragMul: 1.00, brakeMul: 1.00, limRPM: 7200 },
+  expert: { label: 'Esperto',      latFrac: 0.84, brakeFrac: 0.64, maxSpd: 72, thrCap: 1.00, yawK: 3.3, shiftUp: 7060, shiftDn: 4750, laBase: 7.2, laSpd: 0.26, curveLook: 132, apexGain: 0.74, driftK: 0.014, driftPower: 0.86, torqueMul: 1.00, gripMul: 1.10, dragMul: 1.00, brakeMul: 1.08, limRPM: 7200 }
 });
 let aiDifficulty = 'medium';
 
@@ -5887,8 +5888,6 @@ function spawnOpponents() {
     ai.st.z = T.pz[iS] + lz * effLane;
     ai.st.psi = Math.atan2(T.tx[iS], T.tz[iS]);
     ai.st.gear = 1;
-    // Partenza lanciata da gara (4600 RPM in 1ª: scatto bruciante allo start!)
-    ai.st.wE = 4600 / RAD2RPM;
     ai.inp = { throttle: 0, brake: 0, clutch: 0, handbrake: 0 };
     ai.wp = iS; ai.finished = false;
     ai.driftPulseT = 0; ai.driftCooldown = 0; ai.overtakeOff = 0; ai.stuckT = 0; ai.smokeAcc = 0;
@@ -5903,9 +5902,9 @@ function spawnOpponents() {
   updateCollisionUI();
 }
 
-// Velocità minime per salire di marcia [km/h] — evita cambi prematuri in 2ª allo start se le gomme slittano!
-const AI_UPSHIFT_MIN_KMH = [0, 50, 88, 128, 172, 999];
-const AI_DOWNSHIFT_MAX_KMH = [0, 0, 46, 82, 122, 166];
+// Velocità minime per salire di marcia [km/h] — calibrate sui rapporti originali (zero cambi prematuri allo start!)
+const AI_UPSHIFT_MIN_KMH = [0, 48, 84, 122, 162, 999];
+const AI_DOWNSHIFT_MAX_KMH = [0, 0, 46, 80, 118, 158];
 
 function updateAIControls(ai, dt) {
   if (!TRACK) return;
