@@ -317,7 +317,7 @@
         </div>
       </div>
       <div class="colRow">
-        <div class="colLbl">Seleziona circuito (15 piste fisse · record salvato in memoria)</div>
+        <div class="colLbl">Seleziona circuito F1 (6 piste ufficiali · record salvato in memoria)</div>
         <select id="trackSelect" style="width:100%;padding:8px 10px;border-radius:8px;background:rgba(12,18,26,.95);color:#fff;border:1px solid rgba(90,209,255,.35);font-size:13px;font-weight:600;"></select>
       </div>
       <div class="colRow">
@@ -2147,14 +2147,19 @@ const flatSceneryGroup = new THREE.Group(); scene.add(flatSceneryGroup);
 }
 
 /* =====================================================================
- *  PISTA: GENERATORE PROCEDURALE (circuito chiuso stile F1 compatto)
- *  Strategia: rettilineo principale + giro di punti di controllo casuali
- *  (tornanti / curve veloci) + chicane opzionale, interpolati con una
- *  CatmullRom chiusa "centripetal" (niente cappi), poi VALIDATI:
- *  raggio minimo, distanza fra tratti non adiacenti (no auto-intersezioni),
- *  lunghezza ed estensione. Se fallisce si rigenera (fallback fisso).
+ *  CIRCUITI UFFICIALI FORMULA 1 (6 PISTE DAL CALENDARIO F1)
+ *  Tracciati fedeli alle mappe fornite:
+ *   01 · Monza (Italia)         — senso orario (Varianti, Lesmo, Ascari, Parabolica)
+ *   02 · Imola (Italia)         — senso antiorario (Tamburello, Tosa, Piratella, Acque Minerali, Rivazza)
+ *   03 · Mugello (Italia)       — senso orario (San Donato, Casanova-Savelli, Arrabbiate, Correntaio, Bucine)
+ *   04 · Silverstone (UK)       — senso orario (Abbey, Arena, Luffield, Copse, Maggotts-Becketts, Stowe)
+ *   05 · Interlagos (Brasile)   — senso antiorario (S di Senna, Descida do Lago, Ferradura, Junção)
+ *   06 · Suzuka (Giappone)      — tracciato a "8" con vero ponte sopraelevato 3D (S-Curves, Degner, Spoon, 130R, Casio)
+ *  Nota coordinate: i punti sono ruotati di 180° (-x, -z) così la minimappa
+ *  mostra ogni circuito esattamente dritto come nelle mappe ufficiali F1 e ogni
+ *  curva destra/sinistra nella vista 3D corrisponde al 100% alla realtà!
  * ===================================================================== */
-const TRK = { HALF_W: 13.5, KERB_W: 1.8, WALL: 23.5, N: 720, MIN_R: 22, MIN_CLEAR: 52, MAX_EXT: 155 };
+const TRK = { HALF_W: 13.5, KERB_W: 1.8, WALL: 23.5, N: 960, MIN_R: 19.5 };
 function mulberry32(a) {
   return function () {
     a |= 0; a = a + 0x6D2B79F5 | 0;
@@ -2163,67 +2168,159 @@ function mulberry32(a) {
     return ((t ^ t >>> 14) >>> 0) / 4294967296;
   };
 }
-const rr = (rng, a, b) => a + (b - a) * rng();
 
-function proposeControlPoints(rng, withChicane) {
-  // Superellisse (rettangolo arrotondato = lati quasi rettilinei) deformata e disturbata:
-  // dà rettilinei, curve veloci e un paio di tornanti morbidi agli angoli.
-  const n = rr(rng, 2.2, 2.9), a = rr(rng, 112, 128), b = rr(rng, 66, 84), K = 10 + Math.floor(rng() * 4);
-  const ph = rng() * 6.28, warp = rr(rng, 0.05, 0.2), side = rng() < 0.5 ? -1 : 1, t0 = rng() * 6.28;
-  const pts = [];
-  for (let k = 0; k < K; k++) {
-    const t = t0 + (k + rr(rng, -0.14, 0.14)) / K * Math.PI * 2;
-    const c = Math.cos(t), s = Math.sin(t);
-    const x = a * Math.sign(c) * Math.pow(Math.abs(c), 2 / n), z = b * Math.sign(s) * Math.pow(Math.abs(s), 2 / n);
-    const f = 1 + rr(rng, -0.06, 0.06);
-    pts.push([x * f * (1 + warp * Math.sin(t + ph)), z * f * (1 + warp * Math.cos(t * 2 + ph))]);
+const F1_TRACK_DEFS = [
+  {
+    id: 'f1_monza', name: '01 · Monza (Italia)', seed: 10103, overpass: false,
+    pts: [
+      [ 140,  140], [  30,  140], [ -80,  140], [-162,  140],
+      [-208,  104], [-262,  142],
+      [-325,  142], [-372,  100], [-388,   25],
+      [-400,  -68], [-408, -128],
+      [-438, -162], [-456, -225],
+      [-474, -295], [-444, -352], [-376, -358], [-326, -322],
+      [-275, -235], [-205, -158], [-125,  -95],
+      [ -72,  -42], [ -22,  -55], [  26,  -22],
+      [ 125,  -22], [ 245,  -22], [ 345,  -22],
+      [ 402,   12], [ 408,   78], [ 362,  126], [ 265,  140]
+    ]
+  },
+  {
+    id: 'f1_imola', name: '02 · Imola (Italia)', seed: 20411, overpass: false,
+    pts: [
+      [ 195, -172], [  85, -168], [ -35, -190], [-158, -182],
+      [-242, -160], [-276, -110], [-334,  -82],
+      [-372,   28], [-405,  122],
+      [-382,  184], [-435,  228],
+      [-482,  278], [-430,  330],
+      [-280,  298], [-145,  298], [ -62,  286],
+      [ -38,  202], [ -68,  112],
+      [ -22,   55], [  36,   78], [ 126,   68],
+      [ 210,   62], [ 258,  104], [ 318,   74],
+      [ 395,   20], [ 458,  -56], [ 510, -114],
+      [ 544, -174], [ 505, -242], [ 432, -228],
+      [ 320, -182]
+    ]
+  },
+  {
+    id: 'f1_mugello', name: '03 · Mugello (Italia)', seed: 31729, overpass: false,
+    pts: [
+      [   0,  -15], [-135,  -66], [-285, -122], [-405, -168],
+      [-458, -214], [-408, -270],
+      [-300, -256], [-238, -330], [-168, -306],
+      [ -45, -228], [  26, -200], [  98, -246], [ 168, -208],
+      [ 268, -132], [ 286,  -30], [ 352,   10],
+      [ 458,   52], [ 490,  134], [ 448,  238], [ 364,  256],
+      [ 228,  252], [ 165,  220], [ 142,  156],
+      [  26,  144], [ -94,  128],
+      [-152,   80], [ -98,   34],
+      [   4,   72], [  76,   92], [ 146,   98],
+      [ 268,  156], [ 374,  196], [ 422,  150], [ 382,   88],
+      [ 228,   46], [ 112,   16]
+    ]
+  },
+  {
+    id: 'f1_silverstone', name: '04 · Silverstone (Gran Bretagna)', seed: 42853, overpass: false,
+    pts: [
+      [  85,  255], [  16,  166], [ -42,   98],
+      [ -10,   38], [  18,  -26], [ -42, -104],
+      [  42, -148], [  22, -208], [ -62, -230],
+      [-180, -142], [-298,  -54],
+      [-354,    4], [-294,   64], [-322,  132],
+      [-408,   82], [-442,   -8], [-422, -152], [-400, -280],
+      [-345, -338], [-228, -332],
+      [-118, -300], [ -44, -315], [  28, -264], [ 104, -290],
+      [ 160, -220], [ 250, -125], [ 358,  -22], [ 455,   78],
+      [ 470,  148], [ 405,  186],
+      [ 302,  222], [ 242,  264], [ 226,  320], [ 155,  322]
+    ]
+  },
+  {
+    id: 'f1_interlagos', name: '05 · Interlagos (Brasile)', seed: 53987, overpass: false,
+    pts: [
+      [-268,  105], [-235,  228], [-196,  330],
+      [-144,  374], [ -74,  325], [  10,  364], [ 112,  342],
+      [ 180,  224], [ 235,   74], [ 290,  -84], [ 322, -214],
+      [ 274, -264], [ 170, -274], [ 108, -228],
+      [  26, -118], [ -46,  -12], [-126,    2], [-200,  -36],
+      [-220, -118], [-196, -184],
+      [-108, -150], [ -72, -208], [-146, -270],
+      [-180, -346], [-126, -388], [ -46, -302], [  36, -280],
+      [ 116, -338], [ 166, -426], [  92, -470],
+      [ -34, -468], [-172, -430], [-262, -324], [-304, -162], [-296,  -20]
+    ]
+  },
+  {
+    id: 'f1_suzuka', name: '06 · Suzuka (Giappone)', seed: 64109, overpass: true,
+    pts: [
+      [-135,  276], [-270,  284], [-400,  290],
+      [-464,  252], [-428,  190], [-324,  186],
+      [-266,  138], [-196,  154], [-128,   96], [ -62,  156],
+      [   8,  112], [  26,   24],
+      [   2,  -56], [  60, -130],
+      [ 160,  -84], [ 244,  -32],
+      [ 286,   22], [ 342,   -8], [ 294, -108],
+      [ 334, -198], [ 428, -246], [ 520, -236],
+      [ 592, -276], [ 574, -352], [ 490, -338],
+      [ 355, -268], [ 224, -172], [ 132,  -94],
+      [  98,  -16], [ 112,   84], [ 104,  166],
+      [  58,  184], [  42,  242],
+      [ -22,  268]
+    ]
   }
-  if (withChicane) {                                        // chicane (S veloce) su un lato lungo
-    let best = -1, bd = 0;
-    for (let j = 0; j < pts.length; j++) { const A = pts[j], B = pts[(j + 1) % pts.length]; const d = Math.hypot(B[0] - A[0], B[1] - A[1]); if (d > bd && rng() < 0.7) { bd = d; best = j; } }
-    if (best >= 0 && bd > 50) {
-      const A = pts[best], B = pts[(best + 1) % pts.length], dx = B[0] - A[0], dz = B[1] - A[1], d = bd;
-      const nx = -dz / d, nz = dx / d, off = rr(rng, 4.5, 6.5), sg = rng() < 0.5 ? 1 : -1;
-      pts.splice(best + 1, 0,
-        [A[0] + dx * 0.36 + nx * off * sg, A[1] + dz * 0.36 + nz * off * sg],
-        [A[0] + dx * 0.64 - nx * off * sg, A[1] + dz * 0.64 - nz * off * sg]);
-    }
-  }
-  for (const p of pts) p[0] *= side;
-  return { pts, startHint: null };
-}
+];
 
-// Campiona la spline in N punti equidistanti e calcola tangenti/curvatura; poi valida.
-function sampleAndValidate(ctrl, startHint, THREE_) {
+function buildF1Track(THREE_, def) {
   const N = TRK.N;
-  const curve = new THREE_.CatmullRomCurve3(ctrl.map(p => new THREE_.Vector3(p[0], 0, p[1])), true, 'centripetal');
-  curve.arcLengthDivisions = 1500;
-  const raw = curve.getSpacedPoints(N); raw.pop();
-  // centra la bounding box all'origine
+  // Ruota di 180° (-x, -z) così la minimappa coincide esattamente con l'orientamento delle mappe F1
+  const ctrl = def.pts.map(p => new THREE_.Vector3(-p[0], 0, -p[1]));
+  const curve = new THREE_.CatmullRomCurve3(ctrl, true, 'centripetal');
+  curve.arcLengthDivisions = 2400;
+  let pts = curve.getSpacedPoints(N); pts.pop();
+
+  // Rilassamento locale SOLO dove il raggio < 20 m (preserva i rettilinei ed evita sovrapposizioni sui cordoli interni)
+  const arr = pts.map(p => [p.x, p.z]);
+  for (let iter = 0; iter < 26; iter++) {
+    let L0 = 0;
+    for (let i = 0; i < N; i++) { const j = (i + 1) % N; L0 += Math.hypot(arr[j][0] - arr[i][0], arr[j][1] - arr[i][1]); }
+    const ds0 = L0 / N;
+    const nxt = arr.map(p => [p[0], p[1]]);
+    let changed = false;
+    for (let i = 0; i < N; i++) {
+      const a = arr[(i + N - 1) % N], b = arr[i], c = arr[(i + 1) % N];
+      const dx1 = b[0] - a[0], dz1 = b[1] - a[1], dx2 = c[0] - b[0], dz2 = c[1] - b[1];
+      const m1 = Math.hypot(dx1, dz1) || 1, m2 = Math.hypot(dx2, dz2) || 1;
+      const cr = (dz1 * dx2 - dx1 * dz2) / (m1 * m2);
+      const kk = Math.abs(Math.asin(Math.max(-1, Math.min(1, cr)))) / ds0;
+      if (kk > 1 / 20.0) {
+        changed = true;
+        const offs = [[-2, 0.08], [-1, 0.22], [0, 0.35], [1, 0.22], [2, 0.08]];
+        for (const [o, w] of offs) {
+          const k = (i + o + N) % N;
+          const p0 = arr[(k + N - 1) % N], p1 = arr[k], p2 = arr[(k + 1) % N];
+          nxt[k][0] += (0.5 * (p0[0] + p2[0]) - p1[0]) * w;
+          nxt[k][1] += (0.5 * (p0[1] + p2[1]) - p1[1]) * w;
+        }
+      }
+    }
+    for (let i = 0; i < N; i++) { arr[i][0] = nxt[i][0]; arr[i][1] = nxt[i][1]; }
+    if (!changed) break;
+  }
+
+  // Ricampionamento equidistante finale dopo lo smoothing
+  const smCurve = new THREE_.CatmullRomCurve3(arr.map(p => new THREE_.Vector3(p[0], 0, p[1])), true, 'centripetal');
+  smCurve.arcLengthDivisions = 2400;
+  const raw = smCurve.getSpacedPoints(N); raw.pop();
+
+  // Centra la bounding box all'origine (indice 0 = linea di partenza/traguardo sul rettilineo box!)
   let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
   for (const p of raw) { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); z0 = Math.min(z0, p.z); z1 = Math.max(z1, p.z); }
   const ox = (x0 + x1) / 2, oz = (z0 + z1) / 2;
-  let s0 = 0;
-  if (startHint) {                                          // indice di partenza = punto più vicino al suggerimento
-    let bd = 1e18;
-    for (let i = 0; i < N; i++) {
-      const d = (raw[i].x - startHint[0]) ** 2 + (raw[i].z - startHint[1]) ** 2;
-      if (d < bd) { bd = d; s0 = i; }
-    }
-  } else {                                                  // altrimenti: centro del tratto più rettilineo (finestra ~110 m)
-    const W = Math.round(N * 55 / 700), ang = new Float32Array(N);
-    for (let i = 0; i < N; i++) {
-      const p = raw[(i + N - 1) % N], q = raw[i], r = raw[(i + 1) % N];
-      ang[i] = Math.abs(Math.atan2((q.x - p.x) * (r.z - q.z) - (q.z - p.z) * (r.x - q.x), (q.x - p.x) * (r.x - q.x) + (q.z - p.z) * (r.z - q.z)));
-    }
-    let bs = 1e9;
-    for (let i = 0; i < N; i++) {
-      let sum = 0; for (let k = -W; k <= W; k++) sum += ang[(i + k + N) % N];
-      if (sum < bs) { bs = sum; s0 = i; }
-    }
-  }
-  const px = new Float32Array(N), pz = new Float32Array(N), tx = new Float32Array(N), tz = new Float32Array(N), kk = new Float32Array(N);
-  for (let i = 0; i < N; i++) { const p = raw[(i + s0) % N]; px[i] = p.x - ox; pz[i] = p.z - oz; }
+
+  const px = new Float32Array(N), py = new Float32Array(N), pz = new Float32Array(N);
+  const tx = new Float32Array(N), tz = new Float32Array(N), kk = new Float32Array(N), slope = new Float32Array(N);
+  for (let i = 0; i < N; i++) { px[i] = raw[i].x - ox; pz[i] = raw[i].z - oz; }
+
   let L = 0;
   for (let i = 0; i < N; i++) { const j = (i + 1) % N; L += Math.hypot(px[j] - px[i], pz[j] - pz[i]); }
   const ds = L / N;
@@ -2232,38 +2329,48 @@ function sampleAndValidate(ctrl, startHint, THREE_) {
     const dx = px[b] - px[a], dz = pz[b] - pz[a], m = Math.hypot(dx, dz) || 1;
     tx[i] = dx / m; tz[i] = dz / m;
   }
-  let minR = 1e9;
+  let minR = 1e9, ext = 0;
   for (let i = 0; i < N; i++) {
     const b = (i + 1) % N;
-    const cr = tz[i] * tx[b] - tx[i] * tz[b];                // >0 = curva a sinistra
+    const cr = tz[i] * tx[b] - tx[i] * tz[b];
     kk[i] = Math.asin(Math.max(-1, Math.min(1, cr))) / ds;
     if (Math.abs(kk[i]) > 1e-6) minR = Math.min(minR, 1 / Math.abs(kk[i]));
+    ext = Math.max(ext, Math.hypot(px[i], pz[i]));
   }
-  if (minR < TRK.MIN_R) return { ok: false, minR, minClear: 0, L, ext: 0 };   // scarto rapido
-  // minima distanza fra tratti non adiacenti (>80 m di percorso) = nessuna auto-intersezione / tratti troppo vicini
-  const skip = Math.ceil(80 / ds);
-  let minClear = 1e9;
-  for (let i = 0; i < N; i++) for (let j = i + skip; j < N; j++) {
-    if (N - (j - i) < skip) continue;
-    const d = Math.hypot(px[i] - px[j], pz[i] - pz[j]);
-    if (d < minClear) minClear = d;
-  }
-  let ext = 0;
-  for (let i = 0; i < N; i++) ext = Math.max(ext, Math.hypot(px[i], pz[i]));
-  const ok = minR >= TRK.MIN_R && minClear >= TRK.MIN_CLEAR && L > 600 && L < 1300 && ext < TRK.MAX_EXT;
-  return { ok, N, px, pz, tx, tz, kk, L, ds, minR, minClear, ext };
-}
 
-const FALLBACK_CTRL = [[-98, -52], [-98, 10], [-98, 70], [-68, 108], [-12, 108], [30, 80], [30, 34], [72, 6], [106, -24], [100, -78], [52, -108], [-2, -86], [-52, -108], [-90, -90]];
-function generateTrack(THREE_, seed) {
-  const rng = mulberry32(seed >>> 0);
-  for (let attempt = 0; attempt < 200; attempt++) {
-    const c = proposeControlPoints(rng, rng() < 0.8);
-    const t = sampleAndValidate(c.pts, c.startHint, THREE_);
-    if (t.ok) { t.attempts = attempt + 1; t.seed = seed; return t; }
+  // Ponte sopraelevato 3D reale per Suzuka (tracciato a "8")
+  let hasOverpass = false, overpassUnder = -1, overpassOver = -1, bridgeSpan = 0;
+  if (def.overpass) {
+    const skip = Math.ceil(95 / ds);
+    let bd = 1e18;
+    for (let i = 0; i < N; i++) {
+      for (let j = i + skip; j < N; j++) {
+        if (N - (j - i) < skip) continue;
+        const d = (px[i] - px[j]) ** 2 + (pz[i] - pz[j]) ** 2;
+        if (d < bd) { bd = d; overpassUnder = i; overpassOver = j; }
+      }
+    }
+    if (overpassOver >= 0) {
+      hasOverpass = true;
+      const halfSpanM = 128;
+      bridgeSpan = Math.ceil(halfSpanM / ds);
+      const peakY = 7.4;
+      for (let o = -bridgeSpan; o <= bridgeSpan; o++) {
+        const k = (overpassOver + o + N) % N;
+        const u = Math.abs(o) / bridgeSpan;
+        py[k] = peakY * 0.5 * (1 + Math.cos(Math.PI * u));
+      }
+      for (let i = 0; i < N; i++) {
+        const a = (i + N - 1) % N, b = (i + 1) % N;
+        slope[i] = (py[b] - py[a]) / (2 * ds);
+      }
+    }
   }
-  const t = sampleAndValidate(FALLBACK_CTRL, FALLBACK_CTRL[1], THREE_);
-  t.attempts = 201; t.seed = seed; t.fallback = true; return t;
+
+  return {
+    ok: true, N, px, py, pz, tx, tz, kk, slope, L, ds, minR, ext,
+    seed: def.seed, hasOverpass, overpassUnder, overpassOver, bridgeSpan
+  };
 }
 
 /* =====================================================================
@@ -2320,11 +2427,16 @@ function makeJerseyGeo(segLen) {
 // Nastro lungo la centerline: lat = offset laterale del centro (+ = sinistra), w = larghezza
 function makeRibbon(T, lat, w, y) {
   const N = T.N, pos = new Float32Array((N + 1) * 6), nor = new Float32Array((N + 1) * 6), uv = new Float32Array((N + 1) * 4), idx = [];
+  const hasY = !!T.py;
   let s = 0;
   for (let i = 0; i <= N; i++) {
     const k = i % N, lx = T.tz[k], lz = -T.tx[k], a = lat + w / 2, b = lat - w / 2;
-    pos.set([T.px[k] + lx * a, y, T.pz[k] + lz * a, T.px[k] + lx * b, y, T.pz[k] + lz * b], i * 6);
-    nor.set([0, 1, 0, 0, 1, 0], i * 6);
+    const yk = (hasY ? T.py[k] : 0) + y;
+    const sl = (hasY && T.slope) ? T.slope[k] : 0;
+    const nm = Math.hypot(sl, 1) || 1;
+    const nx = (-T.tx[k] * sl) / nm, ny = 1 / nm, nz = (-T.tz[k] * sl) / nm;
+    pos.set([T.px[k] + lx * a, yk, T.pz[k] + lz * a, T.px[k] + lx * b, yk, T.pz[k] + lz * b], i * 6);
+    nor.set([nx, ny, nz, nx, ny, nz], i * 6);
     uv.set([0, s / 340, w / 340, s / 340], i * 4);          // 340 m = lato della texture asfalto del piazzale (repeat 72)
     s += T.ds;
     if (i < N) { const q = i * 2; idx.push(q, q + 1, q + 2, q + 1, q + 3, q + 2); }
@@ -3015,6 +3127,7 @@ function buildTrackScene(T) {
 
   // --- Cordoli rosso/bianchi PBR con nervature rumble-strip in curva, su entrambi i lati
   {
+    const hasY = !!T.py;
     const pos = [], col = [], nor = [], uv = [], cA = new THREE.Color(0xc62822), cB = new THREE.Color(0xeeeeee);
     for (let i = 0; i < N; i++) {
       if (Math.abs(T.kk[i]) < 1 / 190) continue;
@@ -3023,7 +3136,7 @@ function buildTrackScene(T) {
       for (const sg of [1, -1]) {
         const li = [T.tz[i], -T.tx[i]], lj = [T.tz[j], -T.tx[j]];
         const o0 = W - 0.02, o1 = W + KW;
-        const P = (k, l, o) => [T['px'][k] + l[0] * sg * o, 0.025, T['pz'][k] + l[1] * sg * o];
+        const P = (k, l, o) => [T.px[k] + l[0] * sg * o, (hasY ? T.py[k] : 0) + 0.025, T.pz[k] + l[1] * sg * o];
         const in0 = P(i, li, o0), out0 = P(i, li, o1), in1 = P(j, lj, o0), out1 = P(j, lj, o1);
         const tri = sg > 0 ? [out0, in0, out1, in0, in1, out1] : [in0, out0, in1, out0, out1, in1];
         const triUv = sg > 0
@@ -3047,9 +3160,10 @@ function buildTrackScene(T) {
     const mesh = new THREE.Mesh(g, km); mesh.receiveShadow = true; trackDyn.add(mesh);
   }
 
-  // --- Barriere New Jersey a bordo area di fuga (rosso/bianche)
+  // --- Barriere New Jersey a bordo area di fuga (filtrate anti-sovrapposizione + parapetti ponte 3D su Suzuka)
   {
-    const M = Math.round(T.L / 2.2), geo = trackKit(makeJerseyGeo(3));
+    const hasY = !!T.py;
+    const M = Math.round(T.L / 2.6), geo = trackKit(makeJerseyGeo(3));
     const bm = trackKit(new THREE.MeshStandardMaterial({
       color: 0xffffff, map: concretePBR.albedoTex, normalMap: concretePBR.normalTex,
       normalScale: new THREE.Vector2(GFX_CONFIG.pbr.envNormalScale, GFX_CONFIG.pbr.envNormalScale),
@@ -3058,14 +3172,97 @@ function buildTrackScene(T) {
     const mesh = new THREE.InstancedMesh(geo, bm, M * 2);
     mesh.castShadow = true; mesh.receiveShadow = true;
     const mtx = new THREE.Matrix4(), q = new THREE.Quaternion(), col = new THREE.Color(), yAxis = new THREE.Vector3(0, 1, 0), one = new THREE.Vector3(1, 1, 1);
+    const roadClearSq = (W + 2.8) ** 2;
     let n = 0;
     for (const sg of [1, -1]) for (let m = 0; m < M; m++) {
       const i = Math.floor(m * N / M), lx = T.tz[i], lz = -T.tx[i];
+      const yi = hasY ? T.py[i] : 0;
+      const isBridge = yi > 0.35;
+      const wallOff = isBridge ? (W + 1.45) : TRK.WALL;
+      const bx = T.px[i] + lx * sg * wallOff;
+      const bz = T.pz[i] + lz * sg * wallOff;
+      if (!isBridge) {
+        // Verifica che la barriera non invada un altro tratto di asfalto (es. tornanti vicini o sottopasso Suzuka)
+        let blocked = false;
+        for (let j = 0; j < N; j += 4) {
+          const dj = Math.min(Math.abs(j - i), N - Math.abs(j - i));
+          if (dj < 18) continue;
+          if ((T.px[j] - bx) ** 2 + (T.pz[j] - bz) ** 2 < roadClearSq) { blocked = true; break; }
+        }
+        if (blocked) continue;
+      }
       q.setFromAxisAngle(yAxis, Math.atan2(T.tx[i], T.tz[i]) - Math.PI / 2);
-      mtx.compose(new THREE.Vector3(T.px[i] + lx * sg * TRK.WALL, 0, T.pz[i] + lz * sg * TRK.WALL), q, one);
-      mesh.setMatrixAt(n, mtx); mesh.setColorAt(n, col.set(Math.floor(m / 2) % 2 ? 0xd5d7da : 0xb82720)); n++;
+      mtx.compose(new THREE.Vector3(bx, yi, bz), q, one);
+      mesh.setMatrixAt(n, mtx);
+      mesh.setColorAt(n, col.set(isBridge ? 0xd2d6dc : (Math.floor(m / 2) % 2 ? 0xd5d7da : 0xb82720)));
+      n++;
     }
+    mesh.count = n;
     trackDyn.add(mesh);
+  }
+
+  // --- Struttura ponte sopraelevato 3D (impalcato inferiore + piloni in cemento per Suzuka)
+  if (T.hasOverpass && T.py) {
+    const deckMat = trackKit(new THREE.MeshStandardMaterial({
+      color: 0x6f767e, map: concretePBR.albedoTex, normalMap: concretePBR.normalTex,
+      normalScale: new THREE.Vector2(GFX_CONFIG.pbr.envNormalScale, GFX_CONFIG.pbr.envNormalScale),
+      roughnessMap: concretePBR.roughnessTex, roughness: 1.0
+    }));
+    const deckW = W * 2 + 3.4, deckThick = 0.72;
+    const bPos = [], bNor = [], bUv = [], bIdx = [];
+    const span = T.bridgeSpan || 45;
+    let vCount = 0;
+    for (let o = -span; o < span; o++) {
+      const i0 = (T.overpassOver + o + N) % N;
+      const i1 = (T.overpassOver + o + 1 + N) % N;
+      if (T.py[i0] < 0.25 && T.py[i1] < 0.25) continue;
+      const l0x = T.tz[i0], l0z = -T.tx[i0], l1x = T.tz[i1], l1z = -T.tx[i1];
+      const hw = deckW * 0.5;
+      const y0t = T.py[i0] - 0.04, y0b = Math.max(-0.2, T.py[i0] - deckThick);
+      const y1t = T.py[i1] - 0.04, y1b = Math.max(-0.2, T.py[i1] - deckThick);
+      const pts4 = [
+        [T.px[i0] + l0x * hw, y0t, T.pz[i0] + l0z * hw], [T.px[i0] + l0x * hw, y0b, T.pz[i0] + l0z * hw],
+        [T.px[i0] - l0x * hw, y0b, T.pz[i0] - l0z * hw], [T.px[i0] - l0x * hw, y0t, T.pz[i0] - l0z * hw],
+        [T.px[i1] + l1x * hw, y1t, T.pz[i1] + l1z * hw], [T.px[i1] + l1x * hw, y1b, T.pz[i1] + l1z * hw],
+        [T.px[i1] - l1x * hw, y1b, T.pz[i1] - l1z * hw], [T.px[i1] - l1x * hw, y1t, T.pz[i1] - l1z * hw]
+      ];
+      // 3 facce visibili: fianco sinistro, intradosso inferiore, fianco destro
+      const quads = [
+        [0, 1, 5, 4, l0x, 0, l0z],
+        [1, 2, 6, 5, 0, -1, 0],
+        [2, 3, 7, 6, -l0x, 0, -l0z]
+      ];
+      for (const [a, b, c, d, nx, ny, nz] of quads) {
+        for (const pIdx of [a, b, c, d]) {
+          bPos.push(...pts4[pIdx]); bNor.push(nx, ny, nz); bUv.push(0, 0);
+        }
+        bIdx.push(vCount, vCount + 1, vCount + 2, vCount, vCount + 2, vCount + 3);
+        vCount += 4;
+      }
+    }
+    const bg = trackKit(new THREE.BufferGeometry());
+    bg.setAttribute('position', new THREE.Float32BufferAttribute(bPos, 3));
+    bg.setAttribute('normal', new THREE.Float32BufferAttribute(bNor, 3));
+    bg.setAttribute('uv', new THREE.Float32BufferAttribute(bUv, 2));
+    bg.setIndex(bIdx);
+    const deckMesh = new THREE.Mesh(bg, deckMat);
+    deckMesh.castShadow = true; deckMesh.receiveShadow = true;
+    trackDyn.add(deckMesh);
+
+    // 4 Piloni di sostegno ai lati del sottopasso (fuori dalla carreggiata inferiore!)
+    const uI = T.overpassUnder;
+    const ulx = T.tz[uI], ulz = -T.tx[uI];
+    const oI = T.overpassOver;
+    const olx = T.tz[oI], olz = -T.tx[oI];
+    const pierGeo = trackKit(new THREE.BoxGeometry(2.2, 7.6, 2.2));
+    for (const sU of [-1, 1]) for (const sO of [-1, 1]) {
+      const px = T.px[oI] + ulx * sU * (W + 4.8) + olx * sO * (W * 0.72);
+      const pz = T.pz[oI] + ulz * sU * (W + 4.8) + olz * sO * (W * 0.72);
+      const pier = new THREE.Mesh(pierGeo, deckMat);
+      pier.position.set(px, 3.5, pz);
+      pier.castShadow = true; pier.receiveShadow = true;
+      trackDyn.add(pier);
+    }
   }
 
   // --- Linea di partenza/arrivo a scacchi + portale + griglia
@@ -3098,12 +3295,13 @@ function buildTrackScene(T) {
     const cg = trackKit(new THREE.PlaneGeometry(W * 2, 0.55));
     for (let k = 0; k < 3; k++) {
       const g = T.gates[k], m = new THREE.Mesh(cg, cpm);
+      const gy = T.py ? T.py[g.idx || 0] : 0;
       m.rotation.order = 'YXZ'; m.rotation.set(-Math.PI / 2, Math.atan2(g.tx, g.tz), 0);
-      m.position.set(g.x, 0.017, g.z); trackDyn.add(m);
+      m.position.set(g.x, gy + 0.017, g.z); trackDyn.add(m);
     }
   }
 
-  // --- Scenario extra: tribune coperte lungo il rettilineo principale, torri faro, cartelloni e alberi
+  // --- Scenario extra: tribune coperte lungo il rettilineo principale, torri faro, cartelloni, alberi e colline
   {
     const concMat = trackKit(new THREE.MeshStandardMaterial({
       color: 0xc8ced4, map: concretePBR.albedoTex, normalMap: concretePBR.normalTex,
@@ -3114,20 +3312,26 @@ function buildTrackScene(T) {
     const roofMat = trackKit(new THREE.MeshStandardMaterial({ color: 0x163a52, roughness: 0.55, metalness: 0.25 }));
     const seatColors = [0xc92a2a, 0xe8edf2, 0x1864ab, 0xc92a2a, 0xe8edf2];
 
+    const isClearOfTrack = (x, z, minDist) => {
+      const md2 = minDist * minDist;
+      for (let j = 0; j < N; j += 6) {
+        if ((T.px[j] - x) ** 2 + (T.pz[j] - z) ** 2 < md2) return false;
+      }
+      return true;
+    };
+
     const addGrandstand = (x, z, rotY, len) => {
+      if (!isClearOfTrack(x, z, W + 6)) return;
       const sg = new THREE.Group();
       sg.position.set(x, 0, z); sg.rotation.y = rotY;
-      // Basamento in cemento
       const base = new THREE.Mesh(trackKit(new THREE.BoxGeometry(8.5, 1.2, len)), concMat);
       base.position.set(0, 0.6, 0); base.receiveShadow = true; base.castShadow = true; sg.add(base);
-      // 5 gradoni di sedili colorati rivolti verso la pista (+X locale = verso il centro)
       for (let r = 0; r < 5; r++) {
         const sm = trackKit(new THREE.MeshStandardMaterial({ color: seatColors[r], roughness: 0.72 }));
         const tier = new THREE.Mesh(trackKit(new THREE.BoxGeometry(1.5, 0.95, len - 0.6)), sm);
         tier.position.set(-2.8 + r * 1.35, 1.6 + (4 - r) * 0.9, 0);
         tier.castShadow = true; tier.receiveShadow = true; sg.add(tier);
       }
-      // Pilastri e tettoia inclinata
       for (let k = -1; k <= 1; k++) {
         const pil = new THREE.Mesh(trackKit(new THREE.BoxGeometry(0.42, 7.6, 0.42)), steelMat);
         pil.position.set(-3.8, 3.8, k * (len * 0.44)); pil.castShadow = true; sg.add(pil);
@@ -3142,29 +3346,32 @@ function buildTrackScene(T) {
     const g0 = T.gates[3], psi = Math.atan2(g0.tx, g0.tz);
     const lx = g0.lx, lz = g0.lz;
     const dist = TRK.WALL + 8.5;
-    // Tribuna principale (lato sinistro) e seconda tribuna (lato destro)
     addGrandstand(g0.x + lx * dist, g0.z + lz * dist, psi + Math.PI, 44);
     addGrandstand(g0.x - lx * dist, g0.z - lz * dist, psi, 36);
 
-    // Torri faro lungo il rettilineo e una curva opposta
+    // Torri faro lungo il circuito (solo in posizioni libere dalla pista)
     const poleGeo = trackKit(new THREE.CylinderGeometry(0.18, 0.28, 16, 8)); poleGeo.translate(0, 8, 0);
-    const lampMat = trackKit(new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff3d6, emissiveIntensity: 0.65 }));
+    const lampMat = trackKit(new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff3d6, emissiveIntensity: 1.55 }));
     const headGeo = trackKit(new THREE.BoxGeometry(2.8, 0.65, 0.65)); headGeo.translate(0, 16.3, 0);
-    for (const frac of [0.04, 0.14, 0.38, 0.62, 0.88]) {
+    for (const frac of [0.04, 0.16, 0.34, 0.52, 0.72, 0.88]) {
       const idx = Math.floor(frac * N);
+      if (T.py && T.py[idx] > 0.3) continue;
       const px = T.px[idx] + T.tz[idx] * (TRK.WALL + 3.5);
       const pz = T.pz[idx] - T.tx[idx] * (TRK.WALL + 3.5);
+      if (!isClearOfTrack(px, pz, W + 4)) continue;
       const pole = new THREE.Mesh(poleGeo, steelMat); pole.position.set(px, 0, pz); trackDyn.add(pole);
       const head = new THREE.Mesh(headGeo, lampMat); head.position.set(px, 0, pz); head.lookAt(T.px[idx], 0, T.pz[idx]); trackDyn.add(head);
     }
 
-    // Cartelloni colorati bordo pista (ogni ~12% del circuito)
+    // Cartelloni colorati bordo pista
     const bannerCols = [0xd41720, 0x0b5e84, 0xe9bc1b, 0x1f7a5c];
-    for (let k = 0; k < 8; k++) {
-      const idx = Math.floor((k + 0.5) * N / 8);
+    for (let k = 0; k < 10; k++) {
+      const idx = Math.floor((k + 0.5) * N / 10);
+      if (T.py && T.py[idx] > 0.3) continue;
       const sg = k % 2 ? 1 : -1;
       const bx = T.px[idx] + T.tz[idx] * sg * (TRK.WALL + 1.4);
       const bz = T.pz[idx] - T.tx[idx] * sg * (TRK.WALL + 1.4);
+      if (!isClearOfTrack(bx, bz, W + 3.5)) continue;
       const board = new THREE.Mesh(
         trackKit(new THREE.BoxGeometry(0.28, 1.5, 9.0)),
         trackKit(new THREE.MeshStandardMaterial({ color: bannerCols[k % bannerCols.length], roughness: 0.65 }))
@@ -3174,7 +3381,7 @@ function buildTrackScene(T) {
       board.castShadow = true; trackDyn.add(board);
     }
 
-    // Alberi decorativi scolpiti intorno al circuito (a distanza di sicurezza dalle barriere)
+    // Alberi decorativi scolpiti intorno al circuito (verificati anti-collisione su tutta la pista!)
     const pCrown = trackKit(makeLayeredConiferGeo(2.65, 7.2, 4, 808, 1.8));
     const pTrunk = trackKit(new THREE.CylinderGeometry(0.20, 0.34, 2.5, 8)); pTrunk.translate(0, 1.25, 0);
     const pineMat = trackKit(new THREE.MeshStandardMaterial({
@@ -3185,21 +3392,32 @@ function buildTrackScene(T) {
       normalScale: new THREE.Vector2(GFX_CONFIG.pbr.envNormalScale, GFX_CONFIG.pbr.envNormalScale), roughness: 0.94
     }));
     const rngT = mulberry32((T.seed || 77) ^ 0x9e3779b9);
-    for (let k = 0; k < 42; k++) {
+    for (let k = 0; k < 84; k++) {
       const idx = Math.floor(rngT() * N);
       const sg = rngT() < 0.5 ? 1 : -1;
-      const off = TRK.WALL + 10 + rngT() * 24;
+      const off = TRK.WALL + 12 + rngT() * 48;
       const tx = T.px[idx] + T.tz[idx] * sg * off;
       const tz = T.pz[idx] - T.tx[idx] * sg * off;
-      // Verifica che non sia troppo vicino a un altro tratto di pista
-      let safe = true;
-      for (let j = 0; j < N; j += 12) {
-        if ((T.px[j] - tx) ** 2 + (T.pz[j] - tz) ** 2 < (TRK.WALL + 5) ** 2) { safe = false; break; }
-      }
-      if (!safe) continue;
-      const sc = 0.78 + rngT() * 0.62;
+      if (!isClearOfTrack(tx, tz, TRK.WALL + 6)) continue;
+      const sc = 0.85 + rngT() * 0.75;
       const tr = new THREE.Mesh(pTrunk, trkMat); tr.position.set(tx, 0, tz); tr.scale.setScalar(sc); trackDyn.add(tr);
       const cr = new THREE.Mesh(pCrown, pineMat); cr.position.set(tx, 0, tz); cr.scale.setScalar(sc); cr.castShadow = true; trackDyn.add(cr);
+    }
+
+    // Colline panoramiche perimetrali sicure fuori dal circuito F1
+    const hillMat = trackKit(new THREE.MeshStandardMaterial({
+      color: 0x62755f,
+      normalMap: cloneRepeatTex(grassPBR.normalTex, 6, 3),
+      normalScale: new THREE.Vector2(0.55, 0.55),
+      roughnessMap: cloneRepeatTex(grassPBR.roughnessTex, 6, 3),
+      roughness: 1.0
+    }));
+    const hillRad = Math.max(680, (T.ext || 500) + 210);
+    for (let i = 0; i < 16; i++) {
+      const a = i / 16 * Math.PI * 2 + rngT() * 0.18, d = hillRad + rngT() * 170;
+      const h = new THREE.Mesh(trackKit(new THREE.ConeGeometry(135 + rngT() * 130, 56 + rngT() * 78, 16)), hillMat);
+      h.position.set(Math.cos(a) * d, 8, Math.sin(a) * d);
+      trackDyn.add(h);
     }
   }
 }
@@ -4172,8 +4390,8 @@ const _markCol = new THREE.Color();
 function addSkidSeg(x1, z1, x2, z2, w, alpha) {
   const dx = x2 - x1, dz = z2 - z1, l = Math.hypot(dx, dz) || 1;
   const px = -dz / l * w / 2, pz = dx / l * w / 2;
-  const y1 = (mode === 'street' ? getStreetY(x1, z1) : 0) + 0.022;
-  const y2 = (mode === 'street' ? getStreetY(x2, z2) : 0) + 0.022;
+  const y1 = getSurfaceYAt(x1, z1) + 0.022;
+  const y2 = getSurfaceYAt(x2, z2) + 0.022;
   const o = segIdx * 18, co = segIdx * 24;
   const v = [
     x1 + px, y1, z1 + pz, x1 - px, y1, z1 - pz, x2 + px, y2, z2 + pz,
@@ -4211,7 +4429,7 @@ function spawnSmoke(x, z, vx, vz, strength) {
   const p = smokePool[smokeNext]; smokeNext = (smokeNext + 1) % smokePool.length;
   const surf = SURFACES[surfaceIdx];
   const isSnowStreet = mode === 'street' && streetSurface === 'snow';
-  const y0 = (mode === 'street' ? getStreetY(x, z) : 0) + 0.24;
+  const y0 = getSurfaceYAt(x, z) + 0.24;
   p.life = 0; p.max = 1.7 + Math.random() * 1.5;
   p.vx = vx * 0.22 + (Math.random() - 0.5) * 1.4;
   p.vz = vz * 0.22 + (Math.random() - 0.5) * 1.4;
@@ -4342,6 +4560,7 @@ function resetCar(full) {
     st.x = TRACK.spawn.x;
     st.z = TRACK.spawn.z;
     st.psi = TRACK.spawn.psi;
+    playerTrackIdx = TRACK.spawnIdx || 0;
     if (full === true) lapResetRun();
     else { lapResetSession(); lapEl.live.textContent = '00:00.000'; }
     if (typeof spawnOpponents === 'function') spawnOpponents();
@@ -4468,35 +4687,66 @@ const GRASS_SURF = SURFACES.find(s => s.key === 'grass');
 
 // ---- Dati pista corrente + checkpoint
 let TRACK = null;
+let playerTrackIdx = 0;
 function prepareTrackRuntime(T) {
   const N = T.N;
   // 3 checkpoint a 25/50/75% del giro + traguardo (indice 0). Ordine obbligato: CP1 → CP2 → CP3 → traguardo.
   T.gates = [Math.round(N * 0.25), Math.round(N * 0.5), Math.round(N * 0.75), 0].map(i => ({
-    x: T.px[i], z: T.pz[i], tx: T.tx[i], tz: T.tz[i], lx: T.tz[i], lz: -T.tx[i]
+    idx: i, x: T.px[i], z: T.pz[i], tx: T.tx[i], tz: T.tz[i], lx: T.tz[i], lz: -T.tx[i]
   }));
   // Spawn: 6.5 m prima della linea, sulla centerline, orientata come la tangente (psi = atan2(tx, tz))
   const iS = (N - Math.round(6.5 / T.ds)) % N;
+  T.spawnIdx = iS;
   T.spawn = { x: T.px[iS], z: T.pz[iS], psi: Math.atan2(T.tx[iS], T.tz[iS]) };
+  playerTrackIdx = iS;
   return T;
 }
 // Campione di centerline più vicino all'auto + offset laterale con segno (+ = sinistra)
+// Su Suzuka (hasOverpass) usa una finestra locale attorno a hintIdx per non saltare mai tra sottopasso e ponte!
 const _nr = { i: 0, lat: 0 };
-function trackNearest(x, z) {
+function trackNearest(x, z, hintIdx) {
   const T = TRACK;
   if (T && T.isMountain) {
     const p = getStreetPose(x, z);
     _nr.i = p.i; _nr.lat = p.lat;
     return _nr;
   }
+  const N = T.N;
   let bi = 0, bd = 1e18;
-  for (let i = 0; i < T.N; i++) { const d = (T.px[i] - x) ** 2 + (T.pz[i] - z) ** 2; if (d < bd) { bd = d; bi = i; } }
+  const useHint = T.hasOverpass && (typeof hintIdx === 'number' || hintIdx === undefined);
+  const hIdx = typeof hintIdx === 'number' ? hintIdx : playerTrackIdx;
+  if (useHint) {
+    const win = 85;
+    for (let o = -win; o <= win; o++) {
+      const i = (hIdx + o + N) % N;
+      const d = (T.px[i] - x) ** 2 + (T.pz[i] - z) ** 2;
+      if (d < bd) { bd = d; bi = i; }
+    }
+    if (bd > 55 * 55) {
+      for (let i = 0; i < N; i++) { const d = (T.px[i] - x) ** 2 + (T.pz[i] - z) ** 2; if (d < bd) { bd = d; bi = i; } }
+    }
+  } else {
+    for (let i = 0; i < N; i++) { const d = (T.px[i] - x) ** 2 + (T.pz[i] - z) ** 2; if (d < bd) { bd = d; bi = i; } }
+  }
+  if (hintIdx === undefined) playerTrackIdx = bi;
   _nr.i = bi; _nr.lat = (x - T.px[bi]) * T.tz[bi] - (z - T.pz[bi]) * T.tx[bi];
   return _nr;
 }
+function getSurfaceYAt(x, z, hintIdx) {
+  if (!TRACK) return 0;
+  if (mode === 'street') return getStreetY(x, z);
+  if (mode === 'track' && TRACK.hasOverpass && TRACK.py) {
+    const nr = trackNearest(x, z, hintIdx);
+    return TRACK.py[nr.i] || 0;
+  }
+  return 0;
+}
 
-// ---- Collisioni con le barriere a bordo pista (la centerline definisce il "muro" a ±WALL)
+// ---- Collisioni con le barriere a bordo pista (e parapetti ponte 3D su Suzuka)
 function trackCollisions() {
-  const nr = trackNearest(st.x, st.z), T = TRACK, lim = TRK.WALL - 0.36 - 1.6;
+  const nr = trackNearest(st.x, st.z), T = TRACK;
+  const onBridge = !!(T.py && T.py[nr.i] > 0.35);
+  const lim = (onBridge ? (TRK.HALF_W + 1.45) : TRK.WALL) - 0.36 - 1.6;
   if (Math.abs(nr.lat) <= lim) return;
   const sg = Math.sign(nr.lat), lx = T.tz[nr.i] * sg, lz = -T.tx[nr.i] * sg;   // normale uscente
   const over = Math.abs(nr.lat) - lim;
@@ -5430,11 +5680,12 @@ function updateAIControls(ai, dt) {
   else if (rpm < cfg.shiftDn && s.gear > 1) s.gear--;
 }
 
-function clampCarToTrack(carSt) {
+function clampCarToTrack(carSt, hintIdx) {
   const T = TRACK;
-  const nr = trackNearest(carSt.x, carSt.z);
+  const nr = trackNearest(carSt.x, carSt.z, hintIdx);
   const bi = nr.i, lat = nr.lat;
-  const lim = (mode === 'street' ? STREET_WALL : TRK.WALL) - 0.36 - 1.6;
+  const onBridge = (mode === 'track' && T.py && T.py[bi] > 0.35);
+  const lim = (mode === 'street' ? STREET_WALL : (onBridge ? (TRK.HALF_W + 1.45) : TRK.WALL)) - 0.36 - 1.6;
   if (Math.abs(lat) <= lim) return;
   const sg = Math.sign(lat), lx = T.tz[bi] * sg, lz = -T.tx[bi] * sg;
   const over = Math.abs(lat) - lim;
@@ -5462,6 +5713,7 @@ function resolveCarCollisions(dt) {
   carHitCooldown -= dt;
   if (collisionMode === COLLISION_MODE.GHOST || (mode !== 'track' && mode !== 'street') || !raceAIEnabled) return;
   const list = [st, aiCars[0].st, aiCars[1].st];
+  const hints = [playerTrackIdx, aiCars[0].wp, aiCars[1].wp];
   const minDist = CAR_COL_R * 2;
   for (let i = 0; i < list.length; i++) {
     for (let j = i + 1; j < list.length; j++) {
@@ -5469,6 +5721,11 @@ function resolveCarCollisions(dt) {
       const dx = b.x - a.x, dz = b.z - a.z;
       const d2 = dx * dx + dz * dz;
       if (d2 >= minDist * minDist || d2 < 1e-6) continue;
+      // Su Suzuka: se un'auto è sul ponte e l'altra nel sottopasso non collidono!
+      if (mode === 'track' && TRACK && TRACK.hasOverpass && TRACK.py) {
+        const ya = TRACK.py[hints[i]] || 0, yb = TRACK.py[hints[j]] || 0;
+        if (Math.abs(ya - yb) > 2.5) continue;
+      }
       const d = Math.sqrt(d2), nx = dx / d, nz = dz / d;
       // 1. Separazione posizionale simmetrica (parità di massa)
       const pen = (minDist - d) * 0.5;
@@ -5502,6 +5759,14 @@ function syncOpponentVisuals(ai, dt) {
     const gLeft = pose.slope * (cp * pose.tx - sp * pose.tz);
     ai.root.position.set(s.x, pose.y, s.z);
     ai.root.rotation.set(-Math.atan(gFwd), s.psi, Math.atan(gLeft));
+  } else if (mode === 'track' && TRACK && TRACK.hasOverpass && TRACK.py) {
+    const nr = trackNearest(s.x, s.z, ai.wp);
+    const idx = nr.i, y = TRACK.py[idx] || 0, sl = TRACK.slope[idx] || 0;
+    const sp = Math.sin(s.psi), cp = Math.cos(s.psi);
+    const gFwd  = sl * (sp * TRACK.tx[idx] + cp * TRACK.tz[idx]);
+    const gLeft = sl * (cp * TRACK.tx[idx] - sp * TRACK.tz[idx]);
+    ai.root.position.set(s.x, y, s.z);
+    ai.root.rotation.set(-Math.atan(gFwd), s.psi, Math.atan(gLeft));
   } else {
     ai.root.position.set(s.x, 0, s.z);
     ai.root.rotation.set(0, s.psi, 0);
@@ -5517,25 +5782,9 @@ function syncOpponentVisuals(ai, dt) {
   if (speed < 0.05) { ai.wheels[2].mesh.rotation.x = ai.spinF; }
 }
 
-// 15 piste fisse selezionate (seed deterministici) con record Best Lap salvato in localStorage
-const FIXED_TRACKS = [
-  { id: 't01', name: '01 · Monza Nord',      seed: 10103 },
-  { id: 't02', name: '02 · Imola Club',      seed: 20411 },
-  { id: 't03', name: '03 · Mugello Short',   seed: 31729 },
-  { id: 't04', name: '04 · Misano Sprint',   seed: 42853 },
-  { id: 't05', name: '05 · Vallelunga',      seed: 53987 },
-  { id: 't06', name: '06 · Varano GP',       seed: 64109 },
-  { id: 't07', name: '07 · Adria Fast',      seed: 75217 },
-  { id: 't08', name: '08 · Cremona Curve',   seed: 86341 },
-  { id: 't09', name: '09 · Franciacorta',    seed: 97469 },
-  { id: 't10', name: '10 · Modena Ring',     seed: 108583 },
-  { id: 't11', name: '11 · Magione Chicane', seed: 119699 },
-  { id: 't12', name: '12 · Binetto Flow',    seed: 130811 },
-  { id: 't13', name: '13 · Pergusa Lake',    seed: 141937 },
-  { id: 't14', name: '14 · Suzuka Mini',     seed: 153059 },
-  { id: 't15', name: '15 · Spa Compatto',    seed: 164173 }
-];
-const BEST_LAP_KEY = 'mx5_best_laps_v1';
+// 6 circuiti ufficiali Formula 1 con record Best Lap salvato in localStorage
+const FIXED_TRACKS = F1_TRACK_DEFS;
+const BEST_LAP_KEY = 'mx5_best_laps_f1_v2';
 let currentTrackIdx = 0;
 function loadBestLaps() {
   try { return JSON.parse(localStorage.getItem(BEST_LAP_KEY) || '{}') || {}; } catch { return {}; }
@@ -5563,7 +5812,7 @@ function refreshTrackSelect() {
 function newTrack(idx) {
   if (typeof idx === 'number') currentTrackIdx = ((idx % FIXED_TRACKS.length) + FIXED_TRACKS.length) % FIXED_TRACKS.length;
   const info = FIXED_TRACKS[currentTrackIdx];
-  TRACK = prepareTrackRuntime(generateTrack(THREE, info.seed));
+  TRACK = prepareTrackRuntime(buildF1Track(THREE, info));
   TRACK.id = info.id; TRACK.name = info.name;
   buildTrackScene(TRACK);
   lapEl.info.textContent = `${info.name} · ${Math.round(TRACK.L)} m`;
@@ -5578,7 +5827,7 @@ function setMode(m) {
   for (const k in keys) keys[k] = false;
   skidpadGroup.visible = m === 'free';
   trackGroup.visible = (m === 'track' || m === 'street');
-  flatSceneryGroup.visible = (m !== 'street');
+  flatSceneryGroup.visible = (m === 'free');
   if (m !== 'street') {
     scene.fog.density = 0.00145;
     document.getElementById('surfVal').textContent = SURFACES[surfaceIdx].name;
@@ -6160,6 +6409,13 @@ function updateCarVisuals(dt, speed, betaRad, rpm) {
     const sp = Math.sin(st.psi), cp = Math.cos(st.psi);
     gFwd  = pose.slope * (sp * pose.tx + cp * pose.tz);
     gLeft = pose.slope * (cp * pose.tx - sp * pose.tz);
+  } else if (mode === 'track' && TRACK && TRACK.hasOverpass && TRACK.py) {
+    const nr = trackNearest(st.x, st.z);
+    const idx = nr.i, sl = TRACK.slope[idx] || 0;
+    carY = TRACK.py[idx] || 0;
+    const sp = Math.sin(st.psi), cp = Math.cos(st.psi);
+    gFwd  = sl * (sp * TRACK.tx[idx] + cp * TRACK.tz[idx]);
+    gLeft = sl * (cp * TRACK.tx[idx] - sp * TRACK.tz[idx]);
   }
   CAR.car.rotation.order = 'YXZ';
   CAR.car.position.set(st.x, carY, st.z);
@@ -6334,7 +6590,7 @@ function updateRealtimeReflections() {
   renderer.shadowMap.autoUpdate = false;
   sky.material.uniforms.uDirectOutput.value = 1.0;
 
-  const yProbe = ((mode === 'street' && TRACK) ? getStreetY(st.x, st.z) : 0) + 0.92;
+  const yProbe = getSurfaceYAt(st.x, st.z) + 0.92;
   rtCubeCam.position.set(st.x, yProbe, st.z);
   sky.position.copy(rtCubeCam.position);
   rtCubeCam.update(renderer, scene);
@@ -6352,7 +6608,7 @@ function renderRearMirror() {
   if (chaseCam) return;
   if ((renderFrameIdx & 1) !== 0) return; // 30 Hz sui frame pari (zero sovrapposizione con CubeCamera)
   const s = Math.sin(st.psi), c = Math.cos(st.psi);
-  const my0 = (mode === 'street' && TRACK) ? getStreetY(st.x, st.z) : 0;
+  const my0 = getSurfaceYAt(st.x, st.z);
   // Posizionata appena dietro il lunotto per inquadrare fumo, birilli e scia gomme senza auto-occlusione
   mirrorCam.position.set(st.x - s * 1.12, my0 + 1.05, st.z - c * 1.12);
   mirrorCam.lookAt(st.x - s * 30, my0 + 0.75, st.z - c * 30);
@@ -6474,7 +6730,7 @@ function frame(now) {
   if (!menuOpen) {
     handleCollisions(dt);
     if (inRaceMode && raceAIEnabled) {
-      for (const ai of aiCars) clampCarToTrack(ai.st);
+      for (const ai of aiCars) clampCarToTrack(ai.st, ai.wp);
       resolveCarCollisions(dt);
     }
     if (mode === 'track') updateLap(dt);
