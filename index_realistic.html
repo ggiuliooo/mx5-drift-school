@@ -3,7 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>MX-5 NB Drift School — Realistic Blender 3D Edition</title>
+<title>DRIFT SIMULATOR — Realistic 3D Edition</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;1,700;1,800&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: #070a0e; color: #e8ecef;
     font-family: "Segoe UI", Roboto, Helvetica, Arial, sans-serif; user-select: none; -webkit-user-select: none; }
@@ -82,34 +85,14 @@
   .cols { display: grid; grid-template-columns: 1fr 1.25fr; gap: 28px; }
   .keys td { padding: 3px 8px 3px 0; font-size: 13px; color: #c9d6df; }
   .keys kbd { font-size: 12px; padding: 2px 6px; }
-  #startBtn { margin-top: 16px; background: linear-gradient(135deg, #0d7aa8, #199bd1); color: #fff; border: 0; border-radius: 10px;
-    padding: 12px 28px; font-size: 16px; font-weight: 700; cursor: pointer; box-shadow: 0 4px 16px rgba(13, 122, 168, .45); }
-  #startBtn:hover { filter: brightness(1.12); }
+  #startBtn { margin-top: 16px; background: linear-gradient(135deg, #c61f1a, #e5352b); color: #fff; border: 0; border-radius: 6px;
+    padding: 12px 30px; font-size: 16px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; cursor: pointer;
+    box-shadow: 0 8px 24px rgba(225, 37, 27, .42); }
+  #startBtn:hover { filter: brightness(1.1); }
 
-  /* Menu principale */
-  #mainMenu { position: absolute; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center;
-    background: radial-gradient(ellipse at center, rgba(8, 16, 24, .72), rgba(3, 6, 10, .93)); overflow-y: auto; }
-  #mainMenu.hidden { display: none; }
-  #mainMenu .box { text-align: center; padding: 28px 38px; background: rgba(14, 21, 29, .88); border: 1px solid rgba(90, 209, 255, .22);
-    border-radius: 18px; box-shadow: 0 24px 70px rgba(0,0,0,.7); max-width: 580px; max-height: 92vh; overflow-y: auto; margin: 16px; }
-  #mainMenu h1 { margin: 0 0 4px; font-size: 32px; letter-spacing: .01em; } #mainMenu h1 em { color: #28a9dc; font-style: normal; }
-  #mainMenu p { color: #9fb2bf; font-size: 13.5px; margin: 4px 0 16px; }
-  #mainMenu .modes { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
-  #mainMenu button { width: 235px; padding: 17px 14px; border-radius: 14px; border: 1px solid rgba(255,255,255,.16); cursor: pointer; color: #fff;
-    font-size: 18px; font-weight: 800; letter-spacing: .02em; transition: transform .12s, filter .12s; }
-  #mainMenu button small { display: block; font-size: 11.5px; font-weight: 500; opacity: .82; margin-top: 5px; letter-spacing: 0; line-height: 1.32; }
-  #mainMenu button:hover { transform: translateY(-3px); filter: brightness(1.15); }
-  #menuFree { background: linear-gradient(135deg, #0d7aa8, #199bd1); }
-  #menuTrack { background: linear-gradient(135deg, #a3201b, #e0402f); }
-  #menuSilent { background: linear-gradient(135deg, #3c3f58, #6b5b95); }
-  #menuStreet { background: linear-gradient(135deg, #1a5872, #2b8cb0); }
-  #menuStreetSub, #menuTrackSub { display: none; }
-  #menuSingle, #menuStreetSingle { background: linear-gradient(135deg, #1f6b56, #2ba17d); }
-  #menuRaceAI, #menuStreetRaceAI { background: linear-gradient(135deg, #a3201b, #e0402f); }
-  .colRow { margin: 11px auto 0; max-width: 492px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.12);
-    border-radius: 12px; padding: 9px 13px; }
-  .colRow .colLbl { font-size: 10.5px; text-transform: uppercase; letter-spacing: .08em; color: #9fb2bf; margin-bottom: 7px; }
-  .colPills { display: flex; flex-wrap: wrap; gap: 7px; justify-content: center; }
+  /* =====================================================================
+   *  MENU PRINCIPALE — STILE GIOCO DI CORSA AAA (DRIFT SIMULATOR)
+   * ===================================================================== */
   :root {
     --car-mx5-hi: #2188b8; --car-mx5-lo: #0a3c5e;
     --car-ferrari-hi: #f22c2c; --car-ferrari-lo: #8c0c12;
@@ -117,18 +100,328 @@
     --car-mclaren-hi: #ff6212; --car-mclaren-lo: #b82904;
     --car-lambo-hi: #6ee820; --car-lambo-lo: #238608;
     --car-bmw-hi: #ebd02a; --car-bmw-lo: #a68208;
+    --race-red: #e1251b;
+    --race-red-hi: #ff3b30;
+    --race-amber: #f0a818;
+    --race-ice: #32a8d8;
+    --race-emerald: #1ea87a;
+    --race-surface: rgba(14, 17, 22, 0.86);
+    --race-surface-hi: rgba(24, 29, 37, 0.94);
+    --race-line: rgba(255, 255, 255, 0.11);
+    --font-display: "Barlow Condensed", "Arial Narrow", "Impact", sans-serif;
+    --font-ui: "Rajdhani", "Segoe UI", Roboto, sans-serif;
   }
-  #mainMenu .colPills button { width: auto; flex: 1 1 30%; min-width: 120px; padding: 7.5px 9px; font-size: 12px; font-weight: 700; border-radius: 9px;
-    background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.16); color: #cfdbe3;
-    display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; }
-  #mainMenu .colPills button[data-car] { padding: 6px 8px 7px; }
-  #mainMenu .colPills button .carThumb { width: 92px; height: 33px; display: block; pointer-events: none; filter: drop-shadow(0 2px 3px rgba(0,0,0,.55)); }
-  #mainMenu .colPills button.active { background: rgba(56, 182, 255, .28); border-color: #38b6ff; color: #fff; }
-  #mainMenu .colPills button:hover { transform: none; }
+
+  #mainMenu {
+    position: absolute; inset: 0; z-index: 20;
+    display: flex; flex-direction: column; justify-content: space-between;
+    overflow-y: auto; overflow-x: hidden;
+    font-family: var(--font-ui);
+    background:
+      linear-gradient(180deg, rgba(6, 8, 11, 0.86) 0%, rgba(8, 11, 16, 0.56) 44%, rgba(6, 8, 11, 0.92) 100%),
+      radial-gradient(ellipse 85% 65% at 50% 18%, rgba(225, 37, 27, 0.13), transparent 70%),
+      repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.015) 0px, rgba(255, 255, 255, 0.015) 2px, transparent 2px, transparent 7px);
+    backdrop-filter: blur(4px);
+  }
+  #mainMenu.hidden { display: none; }
+
+  #mainMenu .box {
+    width: 100%; max-width: 1180px; margin: 0 auto;
+    padding: 24px 36px 18px; box-sizing: border-box;
+    min-height: 100%; display: flex; flex-direction: column; justify-content: space-between;
+    text-align: left; background: transparent; border: 0; border-radius: 0; box-shadow: none;
+  }
+
+  /* Intestazione Hero DRIFT SIMULATOR */
+  .gameHero {
+    display: flex; align-items: flex-end; justify-content: space-between; gap: 20px;
+    padding-bottom: 14px; border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+    position: relative;
+  }
+  .gameHero::after {
+    content: ""; position: absolute; left: 0; bottom: -1px; width: 148px; height: 3px;
+    background: var(--race-red);
+  }
+  .heroBrand { display: flex; flex-direction: column; gap: 3px; }
+  .heroKicker {
+    font-size: 12px; font-weight: 700; letter-spacing: 0.28em; text-transform: uppercase;
+    color: #9ba6b2; display: flex; align-items: center; gap: 10px;
+  }
+  .heroKicker::before {
+    content: ""; width: 22px; height: 3px; background: var(--race-red); transform: skewX(-20deg);
+  }
+  #mainMenu h1 {
+    margin: 0;
+    font-family: var(--font-display); font-style: italic; font-weight: 800;
+    font-size: clamp(42px, 5.6vw, 66px); line-height: 0.92;
+    letter-spacing: 0.06em; text-transform: uppercase; color: #f6f8fa;
+    text-shadow: 0 6px 28px rgba(0, 0, 0, 0.75);
+  }
+  #mainMenu h1 em {
+    color: var(--race-red); font-style: italic; margin-left: 8px;
+  }
+  .heroMeta {
+    display: flex; gap: 18px; align-items: center; flex-wrap: wrap; justify-content: flex-end;
+    padding-bottom: 4px;
+  }
+  .heroStat {
+    display: flex; flex-direction: column; align-items: flex-end;
+    border-right: 1px solid rgba(255, 255, 255, 0.12); padding-right: 16px;
+  }
+  .heroStat:last-child { border-right: 0; padding-right: 0; }
+  .heroStat b {
+    font-family: var(--font-display); font-size: 22px; font-weight: 700;
+    letter-spacing: 0.06em; color: #f2f5f8; line-height: 1;
+  }
+  .heroStat span {
+    font-size: 10.5px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: #8c98a6;
+  }
+
+  /* Sezione Home: 4 modalità di gioco */
+  #menuHome { margin: auto 0; padding: 20px 0 14px; }
+  .homeIntro {
+    display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+    margin-bottom: 16px;
+  }
+  .homeIntro h2 {
+    margin: 0; font-family: var(--font-display); font-size: 22px; font-weight: 700;
+    letter-spacing: 0.14em; text-transform: uppercase; color: #e6ecf2;
+  }
+  #mainMenu p {
+    color: #9ba7b4; font-size: 14px; font-weight: 500; letter-spacing: 0.03em; margin: 0;
+  }
+
+  #mainMenu #menuHome .modes {
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px;
+    align-items: stretch;
+  }
+
+  #mainMenu #menuHome .modes button {
+    position: relative; overflow: hidden;
+    width: 100%; min-height: 292px; padding: 22px 20px 20px;
+    border-radius: 6px; border: 1px solid rgba(255, 255, 255, 0.13);
+    background:
+      linear-gradient(165deg, rgba(26, 31, 40, 0.92) 0%, rgba(12, 15, 20, 0.95) 100%);
+    color: #f4f7fa; text-align: left; cursor: pointer;
+    display: flex; flex-direction: column; justify-content: space-between;
+    box-shadow: 0 16px 38px rgba(0, 0, 0, 0.52);
+    transition: transform 0.18s cubic-bezier(.2, .8, .2, 1), border-color 0.18s ease, box-shadow 0.2s ease, background 0.2s ease;
+  }
+  #mainMenu #menuHome .modes button::before {
+    content: ""; position: absolute; left: 0; right: 0; top: 0; height: 4px;
+    background: var(--mode-accent, var(--race-red)); opacity: 0.9;
+    transition: height 0.18s ease;
+  }
+  #mainMenu #menuHome .modes button::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: radial-gradient(circle at 85% 15%, var(--mode-glow, rgba(225,37,27,0.16)), transparent 62%);
+    opacity: 0.72; transition: opacity 0.2s ease;
+  }
+  #mainMenu #menuHome .modes button:hover {
+    transform: translateY(-6px);
+    border-color: rgba(255, 255, 255, 0.32);
+    box-shadow: 0 24px 48px rgba(0, 0, 0, 0.68);
+  }
+  #mainMenu #menuHome .modes button:hover::before { height: 6px; }
+  #mainMenu #menuHome .modes button:hover::after { opacity: 1; }
+
+  #menuFree   { --mode-accent: #1d9bd1; --mode-glow: rgba(29, 155, 209, 0.22); }
+  #menuTrack  { --mode-accent: #e1251b; --mode-glow: rgba(225, 37, 27, 0.25); }
+  #menuSilent { --mode-accent: #e59a18; --mode-glow: rgba(229, 154, 24, 0.20); }
+  #menuStreet { --mode-accent: #38b8c9; --mode-glow: rgba(56, 184, 201, 0.22); }
+
+  .modeTop {
+    position: relative; z-index: 2;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .modeNum {
+    font-family: var(--font-display); font-size: 14px; font-weight: 700;
+    letter-spacing: 0.2em; color: var(--mode-accent); text-transform: uppercase;
+  }
+  .modeTag {
+    font-size: 10.5px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase;
+    color: #9ba8b6; padding: 3px 7px; border-radius: 3px;
+    background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.1);
+  }
+  .modeArt {
+    position: absolute; right: -8px; top: 44px; width: 142px; height: 112px;
+    opacity: 0.14; color: #ffffff; pointer-events: none; z-index: 1;
+    transition: transform 0.24s ease, opacity 0.24s ease;
+  }
+  #mainMenu #menuHome .modes button:hover .modeArt {
+    transform: scale(1.07) translateX(-4px); opacity: 0.24;
+  }
+  .modeBody {
+    position: relative; z-index: 2; margin-top: auto; padding-top: 56px;
+  }
+  .modeTitle {
+    display: block; font-family: var(--font-display); font-style: italic; font-weight: 800;
+    font-size: 30px; line-height: 0.98; letter-spacing: 0.04em; text-transform: uppercase;
+    color: #ffffff;
+  }
+  #mainMenu #menuHome .modes button small {
+    display: block; font-family: var(--font-ui); font-size: 13px; font-weight: 500;
+    color: #a9b5c2; opacity: 1; margin-top: 9px; line-height: 1.38; letter-spacing: 0.01em;
+  }
+  .modeCta {
+    position: relative; z-index: 2; margin-top: 16px; padding-top: 12px;
+    border-top: 1px solid rgba(255, 255, 255, 0.09);
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 12px; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase;
+    color: #dbe3ec;
+  }
+  .modeCta span:last-child {
+    color: var(--mode-accent); font-size: 15px; transition: transform 0.18s ease;
+  }
+  #mainMenu #menuHome .modes button:hover .modeCta span:last-child { transform: translateX(4px); }
+
+  /* Sottomenu configurazione gara (Pista F1 / Silent Race & Street Race) */
+  #menuStreetSub, #menuTrackSub {
+    display: none; margin: auto 0; padding: 12px 0 8px;
+  }
+  .subHeader {
+    display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+    margin-bottom: 12px; padding: 10px 16px;
+    background: var(--race-surface); border: 1px solid var(--race-line);
+    border-left: 4px solid var(--race-red); border-radius: 5px;
+  }
+  #menuStreetSub .subHeader { border-left-color: #38b8c9; }
+  .subTitleWrap { display: flex; flex-direction: column; gap: 2px; }
+  .subTitleWrap h2 {
+    margin: 0; font-family: var(--font-display); font-style: italic; font-weight: 800;
+    font-size: 26px; letter-spacing: 0.06em; text-transform: uppercase; color: #f6f8fa; line-height: 1;
+  }
+  .subTitleWrap p { font-size: 12.5px; color: #9aa7b4; margin: 2px 0 0; }
+
+  #mainMenu #menuBack, #mainMenu #menuStreetBack {
+    width: auto; margin: 0; padding: 8px 16px;
+    font-family: var(--font-ui); font-size: 12.5px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase;
+    background: rgba(255, 255, 255, 0.07); color: #e8eef4;
+    border: 1px solid rgba(255, 255, 255, 0.18); border-radius: 4px;
+    cursor: pointer; transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+  }
+  #mainMenu #menuBack:hover, #mainMenu #menuStreetBack:hover {
+    background: rgba(255, 255, 255, 0.14); border-color: rgba(255, 255, 255, 0.35); transform: translateX(-2px);
+  }
+
+  .subGrid {
+    display: grid; grid-template-columns: 1.22fr 0.98fr; gap: 14px; align-items: start;
+  }
+  .subCol { display: flex; flex-direction: column; gap: 10px; }
+
+  .colRow {
+    margin: 0; max-width: none;
+    background: var(--race-surface); border: 1px solid var(--race-line);
+    border-radius: 6px; padding: 11px 14px;
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.34);
+  }
+  .colRow .colLbl {
+    font-family: var(--font-display); font-size: 12.5px; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 0.13em; color: #b5c1cd;
+    margin-bottom: 8px; display: flex; align-items: center; gap: 8px;
+  }
+  .colRow .colLbl::before {
+    content: ""; width: 3px; height: 12px; background: var(--race-red); display: inline-block;
+  }
+  #menuStreetSub .colRow .colLbl::before { background: #38b8c9; }
+
+  .colPills { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-start; }
+  #mainMenu .colPills button {
+    width: auto; flex: 1 1 30%; min-width: 118px; padding: 9px 11px;
+    font-family: var(--font-ui); font-size: 13px; font-weight: 700; letter-spacing: 0.04em;
+    border-radius: 4px; cursor: pointer;
+    background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.13); color: #cfd8e2;
+    display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+    transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.12s ease;
+  }
+  #mainMenu .colPills button:hover {
+    background: rgba(255, 255, 255, 0.11); border-color: rgba(255, 255, 255, 0.28); color: #ffffff;
+    transform: translateY(-1px);
+  }
+  #mainMenu .colPills button[data-car] {
+    padding: 9px 8px 8px; min-width: 140px;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.055), rgba(0, 0, 0, 0.26));
+  }
+  #mainMenu .colPills button .carThumb {
+    width: 102px; height: 36px; display: block; pointer-events: none;
+    filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.65));
+    transition: transform 0.16s ease;
+  }
+  #mainMenu .colPills button[data-car]:hover .carThumb { transform: scale(1.05); }
+  #mainMenu .colPills button.active {
+    background: linear-gradient(180deg, rgba(225, 37, 27, 0.26), rgba(160, 22, 16, 0.34));
+    border-color: var(--race-red); color: #ffffff;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+  }
+  #menuStreetSub .colPills button.active {
+    background: linear-gradient(180deg, rgba(56, 184, 201, 0.26), rgba(22, 114, 134, 0.34));
+    border-color: #38b8c9;
+  }
   #menuTrackSub.short-mode .longOnlyCar { display: none; }
-  #mainMenu #menuBack, #mainMenu #menuStreetBack { width: auto; margin-top: 12px; padding: 8px 18px; font-size: 13px; font-weight: 600;
-    background: rgba(255,255,255,.08); border-radius: 9px; display: inline-block; }
-  #mainMenu .esc { margin-top: 14px; font-size: 12px; color: #8296a3; }
+
+  #trackSelect {
+    width: 100%; padding: 11px 13px; border-radius: 4px;
+    background: rgba(10, 13, 18, 0.96); color: #f4f7fa;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    font-family: var(--font-ui); font-size: 14.5px; font-weight: 700; letter-spacing: 0.03em;
+    cursor: pointer; outline: none;
+  }
+  #trackSelect:focus { border-color: var(--race-red); }
+
+  /* Pulsanti Avvio Gara (Single Player / Gara contro IA) */
+  #menuTrackSub .modes, #menuStreetSub .modes {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 2px;
+  }
+  #menuSingle, #menuStreetSingle, #menuRaceAI, #menuStreetRaceAI {
+    position: relative; overflow: hidden; width: 100%; padding: 13px 15px 12px;
+    border-radius: 5px; border: 1px solid rgba(255, 255, 255, 0.2);
+    cursor: pointer; color: #ffffff; text-align: left;
+    font-family: var(--font-display); font-style: italic; font-size: 22px; font-weight: 800;
+    letter-spacing: 0.06em; text-transform: uppercase;
+    transition: transform 0.14s ease, filter 0.14s ease, box-shadow 0.18s ease;
+  }
+  #menuSingle small, #menuStreetSingle small, #menuRaceAI small, #menuStreetRaceAI small {
+    display: block; font-family: var(--font-ui); font-style: normal; text-transform: none;
+    font-size: 12px; font-weight: 500; opacity: 0.9; margin-top: 4px; letter-spacing: 0.01em; line-height: 1.28;
+  }
+  #menuSingle, #menuStreetSingle {
+    background: linear-gradient(135deg, #175c48 0%, #208c6c 100%);
+    box-shadow: 0 10px 24px rgba(23, 92, 72, 0.35);
+  }
+  #menuRaceAI, #menuStreetRaceAI {
+    background: linear-gradient(135deg, #a81b15 0%, #e1251b 100%);
+    box-shadow: 0 10px 24px rgba(225, 37, 27, 0.4);
+  }
+  #menuSingle:hover, #menuStreetSingle:hover, #menuRaceAI:hover, #menuStreetRaceAI:hover {
+    transform: translateY(-2px); filter: brightness(1.1);
+  }
+
+  /* Barra inferiore comandi stile console */
+  #mainMenu .esc {
+    margin-top: 10px; padding-top: 10px;
+    border-top: 1px solid rgba(255, 255, 255, 0.11);
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+    font-size: 12px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: #8c98a6;
+  }
+  #mainMenu .esc .keyHints { display: flex; gap: 16px; flex-wrap: wrap; align-items: center; }
+  #mainMenu .esc .keyHint { display: inline-flex; align-items: center; gap: 6px; }
+  #mainMenu .esc kbd {
+    font-family: var(--font-display); font-size: 12px; font-weight: 700; letter-spacing: 0.08em;
+    padding: 2px 7px; border-radius: 3px;
+    background: rgba(255, 255, 255, 0.12); border: 1px solid rgba(255, 255, 255, 0.22); color: #f4f7fa;
+  }
+
+  @media (max-width: 980px) {
+    #mainMenu #menuHome .modes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    #mainMenu #menuHome .modes button { min-height: 220px; }
+    .subGrid { grid-template-columns: 1fr; }
+    .heroMeta { display: none; }
+  }
+  @media (max-width: 600px) {
+    #mainMenu .box { padding: 20px 16px; }
+    #mainMenu #menuHome .modes { grid-template-columns: 1fr; }
+    #menuTrackSub .modes, #menuStreetSub .modes { grid-template-columns: 1fr; }
+  }
 
   /* Pannello cronometro (solo Pista) */
   #lapPanel { display: none; bottom: 14px; right: 14px; width: 238px; }
@@ -405,100 +698,209 @@
 
 <div id="mainMenu">
   <div class="box">
-    <h1>Mazda MX-5 NB <em>Drift School</em></h1>
+    <header class="gameHero">
+      <div class="heroBrand">
+        <div class="heroKicker">3D Physics Racing &amp; Drift Engine · 600 Hz</div>
+        <h1>DRIFT<em>SIMULATOR</em></h1>
+      </div>
+      <div class="heroMeta" aria-hidden="true">
+        <div class="heroStat"><b>6</b><span>Auto PBR 3D</span></div>
+        <div class="heroStat"><b>12+</b><span>Circuiti &amp; Passo</span></div>
+        <div class="heroStat"><b>600 Hz</b><span>Fisica RWD</span></div>
+      </div>
+    </header>
+
     <div id="menuHome">
-      <p>Scegli dove guidare. Puoi tornare qui in qualsiasi momento con <b>ESC</b>.</p>
+      <div class="homeIntro">
+        <h2>Seleziona modalità di gioco</h2>
+        <p>Scegli dove guidare. Torna al menu in qualsiasi momento con <b>ESC</b>.</p>
+      </div>
       <div class="modes">
-        <button id="menuFree">Parcheggio Libero<small>Piazzale con cerchi gialli e coni: ideale per imparare il drift</small></button>
-        <button id="menuTrack">Pista (F1)<small>Piste Corte (3 auto) o Piste Lunghe F1 allargate (6 supercar insieme)</small></button>
-        <button id="menuSilent">Silent Race<small>Pista senza audio (bloccato) e con cambio automatico</small></button>
-        <button id="menuStreet">Street Race<small>Passo alpino innevato con 10 tornanti in salita · Solo o Gara contro IA</small></button>
+        <button id="menuFree">
+          <div class="modeTop">
+            <span class="modeNum">01</span>
+            <span class="modeTag">Skidpad</span>
+          </div>
+          <svg class="modeArt" viewBox="0 0 140 110" fill="none" aria-hidden="true">
+            <circle cx="72" cy="56" r="38" stroke="currentColor" stroke-width="5" stroke-dasharray="14 8"/>
+            <circle cx="72" cy="56" r="20" stroke="currentColor" stroke-width="3" opacity="0.65"/>
+            <path d="M22 88 C38 66 56 32 96 22" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>
+          </svg>
+          <div class="modeBody">
+            <span class="modeTitle">Parcheggio Libero</span>
+            <small>Piazzale aperto con cerchi gialli e coni: ideale per allenare clutch kick, freno a mano e angolo di drift</small>
+          </div>
+          <div class="modeCta"><span>Avvia sessione</span><span>→</span></div>
+        </button>
+
+        <button id="menuTrack">
+          <div class="modeTop">
+            <span class="modeNum">02</span>
+            <span class="modeTag">Circuiti GP</span>
+          </div>
+          <svg class="modeArt" viewBox="0 0 140 110" fill="none" aria-hidden="true">
+            <path d="M22 76 L62 76 C84 76 92 60 80 48 C68 36 86 20 108 26 C126 30 124 62 104 82 C88 96 34 94 22 76 Z" stroke="currentColor" stroke-width="6" stroke-linejoin="round"/>
+            <line x1="40" y1="68" x2="40" y2="84" stroke="currentColor" stroke-width="5"/>
+          </svg>
+          <div class="modeBody">
+            <span class="modeTitle">Pista (F1)</span>
+            <small>Piste Corte (3 auto) o Piste Lunghe F1 allargate a 36 m con tutte e 6 le auto insieme e record salvato</small>
+          </div>
+          <div class="modeCta"><span>Configura gara</span><span>→</span></div>
+        </button>
+
+        <button id="menuSilent">
+          <div class="modeTop">
+            <span class="modeNum">03</span>
+            <span class="modeTag">Auto · Muto</span>
+          </div>
+          <svg class="modeArt" viewBox="0 0 140 110" fill="none" aria-hidden="true">
+            <rect x="28" y="34" width="24" height="42" rx="4" stroke="currentColor" stroke-width="5"/>
+            <path d="M52 38 L82 18 L82 92 L52 72" stroke="currentColor" stroke-width="5" stroke-linejoin="round"/>
+            <line x1="98" y1="40" x2="124" y2="70" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>
+            <line x1="124" y1="40" x2="98" y2="70" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>
+          </svg>
+          <div class="modeBody">
+            <span class="modeTitle">Silent Race</span>
+            <small>Gara su pista completamente silenziosa (audio disattivato) con cambio automatico assistito</small>
+          </div>
+          <div class="modeCta"><span>Configura gara</span><span>→</span></div>
+        </button>
+
+        <button id="menuStreet">
+          <div class="modeTop">
+            <span class="modeNum">04</span>
+            <span class="modeTag">Passo Alpino</span>
+          </div>
+          <svg class="modeArt" viewBox="0 0 140 110" fill="none" aria-hidden="true">
+            <path d="M24 94 C64 92 98 86 98 72 C98 58 40 60 40 46 C40 32 104 34 104 18" stroke="currentColor" stroke-width="6" stroke-linecap="round"/>
+            <path d="M16 96 L46 44 L72 78 L98 30 L128 96" stroke="currentColor" stroke-width="3" opacity="0.45" stroke-linejoin="round"/>
+          </svg>
+          <div class="modeBody">
+            <span class="modeTitle">Street Race</span>
+            <small>Salita alpina innevata con 10 tornanti larghi · Asfalto o Neve · Cronometro o Gara contro IA</small>
+          </div>
+          <div class="modeCta"><span>Configura gara</span><span>→</span></div>
+        </button>
       </div>
     </div>
+
     <div id="menuStreetSub">
-      <p>Street Race — Passo alpino innevato con 10 tornanti larghi in salita (cambio manuale e audio attivi):</p>
-      <div class="modes">
-        <button id="menuStreetSingle">Single Player<small>Salita cronometrata sui 10 tornanti con miglior tempo salvato</small></button>
-        <button id="menuStreetRaceAI">Gara contro IA<small>Sfida le altre 2 auto su per i tornanti del passo alpino innevato</small></button>
+      <div class="subHeader">
+        <div class="subTitleWrap">
+          <h2>Street Race · Passo Alpino</h2>
+          <p>10 tornanti larghi in salita tra la neve con cambio manuale e audio attivi</p>
+        </div>
+        <button id="menuStreetBack">← Indietro</button>
       </div>
-      <div class="colRow">
-        <div class="colLbl">Scegli la tua macchina (l'IA userà le altre due)</div>
-        <div class="colPills">
-          <button data-car="mx5" class="active"><svg class="carThumb" viewBox="0 0 116 42" aria-hidden="true"><use href="#svg-car-mx5"/></svg>Mazda MX-5 NB</button>
-          <button data-car="ferrari"><svg class="carThumb" viewBox="0 0 116 42" aria-hidden="true"><use href="#svg-car-ferrari"/></svg>Ferrari SF90</button>
-          <button data-car="porsche"><svg class="carThumb" viewBox="0 0 116 42" aria-hidden="true"><use href="#svg-car-porsche"/></svg>Porsche GT3 RS</button>
+      <div class="subGrid">
+        <div class="subCol">
+          <div class="colRow">
+            <div class="colLbl">Garage · Scegli la tua macchina (l'IA userà le altre due)</div>
+            <div class="colPills">
+              <button data-car="mx5" class="active"><svg class="carThumb" viewBox="0 0 116 42" aria-hidden="true"><use href="#svg-car-mx5"/></svg>Mazda MX-5 NB</button>
+              <button data-car="ferrari"><svg class="carThumb" viewBox="0 0 116 42" aria-hidden="true"><use href="#svg-car-ferrari"/></svg>Ferrari SF90</button>
+              <button data-car="porsche"><svg class="carThumb" viewBox="0 0 116 42" aria-hidden="true"><use href="#svg-car-porsche"/></svg>Porsche GT3 RS</button>
+            </div>
+          </div>
+          <div class="colRow">
+            <div class="colLbl">Fondo della strada di montagna (cambiabile anche in gara con G)</div>
+            <div class="colPills">
+              <button id="streetDryBtn" class="active">Asfalto normale (tra la neve)</button>
+              <button id="streetSnowBtn">Fondo innevato</button>
+            </div>
+          </div>
+        </div>
+        <div class="subCol">
+          <div class="colRow">
+            <div class="colLbl">Difficoltà avversari IA</div>
+            <div class="colPills">
+              <button data-diff="easy">Principiante</button>
+              <button data-diff="medium" class="active">Media</button>
+              <button data-diff="expert">Esperto</button>
+            </div>
+          </div>
+          <div class="colRow">
+            <div class="colLbl">Collisioni tra auto (solo Gara contro IA · tasto X in gioco)</div>
+            <div class="colPills">
+              <button data-col="solid" class="active">Reali (senza danni)</button>
+              <button data-col="ghost">Fantasma (attraversabili)</button>
+            </div>
+          </div>
+          <div class="modes">
+            <button id="menuStreetSingle">Single Player<small>Salita cronometrata sui 10 tornanti con miglior tempo salvato</small></button>
+            <button id="menuStreetRaceAI">Gara contro IA<small>Sfida le altre 2 auto su per i tornanti del passo alpino</small></button>
+          </div>
         </div>
       </div>
-      <div class="colRow">
-        <div class="colLbl">Difficoltà avversari IA</div>
-        <div class="colPills">
-          <button data-diff="easy">Principiante</button>
-          <button data-diff="medium" class="active">Media</button>
-          <button data-diff="expert">Esperto</button>
-        </div>
-      </div>
-      <div class="colRow">
-        <div class="colLbl">Fondo della strada di montagna (cambiabile anche in gara con G)</div>
-        <div class="colPills">
-          <button id="streetDryBtn" class="active">Asfalto normale (tra la neve)</button>
-          <button id="streetSnowBtn">Fondo innevato</button>
-        </div>
-      </div>
-      <div class="colRow">
-        <div class="colLbl">Collisioni tra auto (solo Gara contro IA · cambiabile anche in gioco con X)</div>
-        <div class="colPills">
-          <button data-col="solid" class="active">Reali (senza danni)</button>
-          <button data-col="ghost">Fantasma (attraversabili)</button>
-        </div>
-      </div>
-      <button id="menuStreetBack">← Indietro</button>
     </div>
+
     <div id="menuTrackSub">
-      <p>Modalità Pista — scegli tipo di circuito e come correre:</p>
-      <div class="colRow" style="margin-top:0;margin-bottom:10px;">
-        <div class="colLbl">Lunghezza &amp; larghezza circuito</div>
-        <div class="colPills">
-          <button id="trackCatShortBtn" data-tcat="short">Piste Corte (3 auto · 27 m)</button>
-          <button id="trackCatLongBtn" data-tcat="long" class="active">Piste Lunghe F1 (6 auto · 36 m)</button>
+      <div class="subHeader">
+        <div class="subTitleWrap">
+          <h2>Paddock · Configurazione Circuito</h2>
+          <p>Scegli categoria pista, circuito, vettura e modalità di gara</p>
+        </div>
+        <button id="menuBack">← Indietro</button>
+      </div>
+      <div class="subGrid">
+        <div class="subCol">
+          <div class="colRow">
+            <div class="colLbl">Lunghezza &amp; larghezza circuito</div>
+            <div class="colPills">
+              <button id="trackCatShortBtn" data-tcat="short">Piste Corte (3 auto · 27 m)</button>
+              <button id="trackCatLongBtn" data-tcat="long" class="active">Piste Lunghe F1 (6 auto · 36 m)</button>
+            </div>
+          </div>
+          <div class="colRow">
+            <div class="colLbl" id="carPickLbl">Scegli la tua macchina (l'IA guiderà le altre 5 in pista)</div>
+            <div class="colPills">
+              <button id="carMx5Btn" data-car="mx5" class="active"><svg class="carThumb" viewBox="0 0 116 42" aria-hidden="true"><use href="#svg-car-mx5"/></svg>Mazda MX-5 NB</button>
+              <button id="carFerrariBtn" data-car="ferrari"><svg class="carThumb" viewBox="0 0 116 42" aria-hidden="true"><use href="#svg-car-ferrari"/></svg>Ferrari SF90</button>
+              <button id="carPorscheBtn" data-car="porsche"><svg class="carThumb" viewBox="0 0 116 42" aria-hidden="true"><use href="#svg-car-porsche"/></svg>Porsche GT3 RS</button>
+              <button id="carMcLarenBtn" data-car="mclaren" class="longOnlyCar"><svg class="carThumb" viewBox="0 0 116 42" aria-hidden="true"><use href="#svg-car-mclaren"/></svg>McLaren 765LT</button>
+              <button id="carLamboBtn" data-car="lambo" class="longOnlyCar"><svg class="carThumb" viewBox="0 0 116 42" aria-hidden="true"><use href="#svg-car-lambo"/></svg>Lambo Aventador</button>
+              <button id="carBmwBtn" data-car="bmw" class="longOnlyCar"><svg class="carThumb" viewBox="0 0 116 42" aria-hidden="true"><use href="#svg-car-bmw"/></svg>BMW M3 E46</button>
+            </div>
+          </div>
+        </div>
+        <div class="subCol">
+          <div class="colRow">
+            <div class="colLbl" id="trackListLbl">Seleziona pista lunga F1 (6 circuiti GP allargati · record salvato)</div>
+            <select id="trackSelect"></select>
+          </div>
+          <div class="colRow">
+            <div class="colLbl">Difficoltà avversari IA</div>
+            <div class="colPills">
+              <button id="diffEasyBtn" data-diff="easy">Principiante</button>
+              <button id="diffMedBtn" data-diff="medium" class="active">Media</button>
+              <button id="diffExpBtn" data-diff="expert">Esperto</button>
+            </div>
+          </div>
+          <div class="colRow">
+            <div class="colLbl">Collisioni tra auto (solo Gara contro IA · tasto X in gioco)</div>
+            <div class="colPills">
+              <button id="colSolidBtn" data-col="solid" class="active">Reali (senza danni)</button>
+              <button id="colGhostBtn" data-col="ghost">Fantasma (attraversabili)</button>
+            </div>
+          </div>
+          <div class="modes">
+            <button id="menuSingle">Single Player<small>Gira da solo con cronometro, checkpoint e miglior giro</small></button>
+            <button id="menuRaceAI">Gara contro IA<small id="raceAISub">Sfida tutte le 5 supercar IA insieme sulla pista allargata (6 auto!)</small></button>
+          </div>
         </div>
       </div>
-      <div class="modes">
-        <button id="menuSingle">Single Player<small>Gira da solo sul circuito con cronometro, checkpoint e miglior giro</small></button>
-        <button id="menuRaceAI">Gara contro IA<small id="raceAISub">Sfida tutte le 5 supercar IA insieme sulla pista allargata (6 auto!)</small></button>
-      </div>
-      <div class="colRow">
-        <div class="colLbl" id="carPickLbl">Scegli la tua macchina (l'IA guiderà le altre 5 in pista)</div>
-        <div class="colPills">
-          <button id="carMx5Btn" data-car="mx5" class="active"><svg class="carThumb" viewBox="0 0 116 42" aria-hidden="true"><use href="#svg-car-mx5"/></svg>Mazda MX-5 NB</button>
-          <button id="carFerrariBtn" data-car="ferrari"><svg class="carThumb" viewBox="0 0 116 42" aria-hidden="true"><use href="#svg-car-ferrari"/></svg>Ferrari SF90</button>
-          <button id="carPorscheBtn" data-car="porsche"><svg class="carThumb" viewBox="0 0 116 42" aria-hidden="true"><use href="#svg-car-porsche"/></svg>Porsche GT3 RS</button>
-          <button id="carMcLarenBtn" data-car="mclaren" class="longOnlyCar"><svg class="carThumb" viewBox="0 0 116 42" aria-hidden="true"><use href="#svg-car-mclaren"/></svg>McLaren 765LT</button>
-          <button id="carLamboBtn" data-car="lambo" class="longOnlyCar"><svg class="carThumb" viewBox="0 0 116 42" aria-hidden="true"><use href="#svg-car-lambo"/></svg>Lambo Aventador</button>
-          <button id="carBmwBtn" data-car="bmw" class="longOnlyCar"><svg class="carThumb" viewBox="0 0 116 42" aria-hidden="true"><use href="#svg-car-bmw"/></svg>BMW M3 E46</button>
-        </div>
-      </div>
-      <div class="colRow">
-        <div class="colLbl">Difficoltà avversari IA</div>
-        <div class="colPills">
-          <button id="diffEasyBtn" data-diff="easy">Principiante</button>
-          <button id="diffMedBtn" data-diff="medium" class="active">Media</button>
-          <button id="diffExpBtn" data-diff="expert">Esperto</button>
-        </div>
-      </div>
-      <div class="colRow">
-        <div class="colLbl" id="trackListLbl">Seleziona pista lunga F1 (6 circuiti GP allargati · record salvato)</div>
-        <select id="trackSelect" style="width:100%;padding:8px 10px;border-radius:8px;background:rgba(12,18,26,.95);color:#fff;border:1px solid rgba(90,209,255,.35);font-size:13px;font-weight:600;"></select>
-      </div>
-      <div class="colRow">
-        <div class="colLbl">Collisioni tra auto (solo Gara contro IA · cambiabile anche in gioco con X)</div>
-        <div class="colPills">
-          <button id="colSolidBtn" data-col="solid" class="active">Reali (senza danni)</button>
-          <button id="colGhostBtn" data-col="ghost">Fantasma (attraversabili)</button>
-        </div>
-      </div>
-      <button id="menuBack">← Indietro</button>
     </div>
-    <div class="esc">ESC = menu · H = comandi &amp; teoria</div>
+
+    <div class="esc">
+      <div class="keyHints">
+        <span class="keyHint"><kbd>ESC</kbd> Menu</span>
+        <span class="keyHint"><kbd>H</kbd> Comandi &amp; fisica</span>
+        <span class="keyHint"><kbd>V</kbd> Camera</span>
+        <span class="keyHint"><kbd>M</kbd> Riavvia gara</span>
+      </div>
+      <span>Drift Simulator · Blender PBR 3D Edition</span>
+    </div>
   </div>
 </div>
 
